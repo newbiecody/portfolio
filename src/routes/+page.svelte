@@ -18,18 +18,69 @@
     { id: "contact", label: "Contact" },
   ];
 
-  const notes = [
+  const noteGroups = [
     {
-      href: "/viewport-limit",
-      title: "The LIMIT that hid part of the map",
-      blurb:
-        "A row cap ordered by date silently dropped whole blocks from Flatlas. Ranking each block's rows first kept all of them.",
+      label: "Flatlas",
+      notes: [
+        {
+          href: "/viewport-limit",
+          title: "The LIMIT that hid part of the map",
+          blurb:
+            "A row cap ordered by date silently dropped whole blocks from Flatlas. Ranking each block's rows first kept all of them.",
+        },
+        {
+          href: "/transit-routing",
+          title: "The crow beat the commuter",
+          blurb:
+            "Real transit routes made Flatlas's price model worse. Re-running the test showed they added almost nothing straight-line distance didn't.",
+        },
+        {
+          href: "/price-model-v3",
+          title: "Every change had to prove itself",
+          blurb:
+            "How the Flatlas price model went from 6.3% to 5.6% mean error: month effects, splines, and the ideas held-out data cut.",
+        },
+        {
+          href: "/flatlas-tour",
+          title: "The tour I built, measured and removed",
+          blurb:
+            "A camera flythrough for Flatlas, logged step by step, then pulled from first visit when only 4 of 99 took it.",
+        },
+        {
+          href: "/real-price-peaks",
+          title: "Do HDB towns beat their 1990s peaks?",
+          blurb:
+            "Real $/sqm per town against the late-90s peak, and what lease decay and flat mix hide in that number.",
+        },
+      ],
     },
     {
-      href: "/crm-query",
-      title: "Two minutes to under a second",
-      blurb:
-        "Narrowing a CRM query before its join took an API from 1–2 minutes to under a second.",
+      label: "Engineering",
+      notes: [
+        {
+          href: "/crm-query",
+          title: "Two minutes to under a second",
+          blurb:
+            "Narrowing a CRM query before its join took an API from 1–2 minutes to under a second.",
+        },
+        {
+          href: "/lambda-checklist",
+          title: "Four checks from Cloudflare's postmortem",
+          blurb:
+            "Timeouts, module-scope state, tests that read the body, and job states as a union, each with Lambda and TypeScript code.",
+        },
+        {
+          href: "/release-cooldown",
+          title: "A cooldown for new releases",
+          blurb:
+            "Why signed releases from a compromised pipeline still ship malware, and the release-age setting for pnpm, npm, Yarn and Bun.",
+        },
+        {
+          href: "/webmcp",
+          title: "Evaluating WebMCP for design QA",
+          blurb: "Why WebMCP didn't fit design QA in CI, and where it does.",
+        },
+      ],
     },
   ];
 
@@ -150,16 +201,23 @@
       </section>
       <section id="notes" class="rail">
         <SectionHeader text="Notes" />
-        <ul class="rail-body notes">
-          {#each notes as n (n.href)}
-            <li>
-              <a href="{base}{n.href}">
-                <span class="note-title">{n.title} →</span>
-                <span class="note-blurb">{n.blurb}</span>
-              </a>
-            </li>
+        <div class="rail-body note-groups">
+          {#each noteGroups as g (g.label)}
+            <div>
+              <h3 class="note-group-label">{g.label}</h3>
+              <ul class="notes">
+                {#each g.notes as n (n.href)}
+                  <li>
+                    <a href="{base}{n.href}">
+                      <span class="note-title">{n.title} →</span>
+                      <span class="note-blurb">{n.blurb}</span>
+                    </a>
+                  </li>
+                {/each}
+              </ul>
+            </div>
           {/each}
-        </ul>
+        </div>
       </section>
       <section id="contact" class="rail">
         <SectionHeader text="Get in touch" />
@@ -185,6 +243,18 @@
   }
   .ai-list strong {
     font-weight: 600;
+  }
+  .note-groups {
+    display: grid;
+    gap: 2rem;
+  }
+  .note-group-label {
+    margin: 0 0 0.25rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.6;
   }
   .notes {
     display: grid;
