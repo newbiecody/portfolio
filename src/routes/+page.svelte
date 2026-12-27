@@ -76,6 +76,12 @@
             "Why signed releases from a compromised pipeline still ship malware, and the release-age setting for pnpm, npm, Yarn and Bun.",
         },
         {
+          href: "/local-coding-models",
+          title: "Two local models, 30 of my commits",
+          blurb:
+            "One solved 29 of 30 on a 24 GB Mac, the other 26. I nearly published 4 of 18 for the second, because of one setting.",
+        },
+        {
           href: "/webmcp",
           title: "Evaluating WebMCP for design QA",
           blurb: "Why WebMCP didn't fit design QA in CI, and where it does.",
