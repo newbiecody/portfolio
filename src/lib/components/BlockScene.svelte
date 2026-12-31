@@ -12,8 +12,9 @@
    * `cover` is the page content that scrolls up over the scene.
    * `night` comes back true while the scene behind the text and menu is dark.
    */
-  let { cover, night = $bindable(false) }: { cover?: HTMLElement; night?: boolean } = $props();
+  let { cover, night = $bindable(true) }: { cover?: HTMLElement; night?: boolean } = $props();
 
+  const OPENED_KEY = "opened";
   const assets = `${base}/blocks`;
 
   let main: HTMLElement;
@@ -25,10 +26,8 @@
   let id = $state<BlockId>();
   let time = $state<Period>();
   let clock = $state("");
-  /** The scene is showing as code, which is dark. Starts that way, so the still doesn’t flash. */
-  let coded = $state(false);
-  // TEMPORARY: for choosing between versions of the code effect.
-  let ink = $state<"green" | "blue">("green");
+  /** The scene is showing as code, which is dark. The prerendered page starts that way too. */
+  let coded = $state(true);
   let position = $state(0);
   let slot = $state(FULL_AT);
   let visible = $state(false);
@@ -66,6 +65,17 @@
     return time && `Tap or point at the block to ${toDo[time]}, then scroll.`;
   });
 
+  /** The long opening plays once per tab. */
+  function isFirstVisit() {
+    try {
+      const first = !sessionStorage.getItem(OPENED_KEY);
+      sessionStorage.setItem(OPENED_KEY, "1");
+      return first;
+    } catch {
+      return true; // storage can be blocked
+    }
+  }
+
   function choose(period: Period) {
     time = period;
     scene?.setTime(period);
@@ -83,6 +93,7 @@
     let gone = false;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     coded = !still && scrollY < innerHeight * 0.2;
+    document.documentElement.classList.add("ready");
     id = pickBlock();
     rememberBlock(id);
     time = pickPeriod();
@@ -108,7 +119,7 @@
               status = "";
             },
             onCode: (on) => (coded = on),
-            ink,
+            firstVisit: isFirstVisit(),
             onHidden: () => (visible = false),
             onSlot: (s) => (slot = s),
           },
@@ -152,7 +163,7 @@
   }
 </script>
 
-<div class="backdrop on-sky" class:after-dark={night} class:carpark={near(CHAPTER.carpark)}>
+<div class="backdrop on-sky" class:after-dark={night} class:coded={coded && night} class:carpark={near(CHAPTER.carpark)}>
   {#if id}
     <img
       src="{assets}/{id}/still.webp"
@@ -268,20 +279,6 @@
 </main>
 
 <div class="label" bind:this={label} aria-hidden="true"></div>
-<!-- TEMPORARY -->
-<div class="lab">
-  {#each ["green", "blue"] as const as colour (colour)}
-    <button
-      type="button"
-      onclick={() => {
-        ink = colour;
-        scrollTo(0, 0);
-        scene?.replay(colour);
-      }}>Replay, {colour}</button
-    >
-  {/each}
-</div>
-
 <div class="status on-sky" class:after-dark={night} role="status">{status}</div>
 
 <style>
@@ -291,6 +288,15 @@
   }
   .backdrop.after-dark {
     background: #0a1a33;
+  }
+  .backdrop.coded {
+    background: #010803;
+  }
+  /* Reduced motion skips the code, so the prerendered page must not start dark. */
+  @media (prefers-reduced-motion: reduce) {
+    :global(html:not(.ready)) .backdrop {
+      background: var(--sky);
+    }
   }
   .backdrop,
   .backdrop::after,
@@ -606,16 +612,5 @@
     .backdrop::after {
       transition: none;
     }
-  }
-  .lab {
-    position: fixed;
-    right: 12px;
-    top: 100px;
-    z-index: 9;
-    display: flex;
-    gap: 16px;
-    padding: 0 14px;
-    color: #e6f4fa;
-    background: rgb(0 0 0 / 0.75);
   }
 </style>

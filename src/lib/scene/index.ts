@@ -5,7 +5,7 @@ import { createBlock, type Block, type Flat } from "./block";
 import { fetchBlock, type BlockId, type View } from "./blocks";
 import { createCarpark } from "./carpark";
 import { chapterAt, CHAPTER } from "./chapters";
-import { createCode, type Ink } from "./code";
+import { createCode } from "./code";
 import { setDaylight } from "./daylight";
 import { createHomecoming } from "./homecoming";
 import { addIsland } from "./island";
@@ -38,7 +38,8 @@ export interface SceneOptions {
   onHidden: () => void;
   /** The picture is turning into code, or back. Text needs to be pale meanwhile. */
   onCode: (on: boolean) => void;
-  ink: Ink;
+  /** Play the long opening rather than the short one. */
+  firstVisit: boolean;
   /** The carpark clock moved by itself. */
   onSlot: (slot: number) => void;
 }
@@ -79,7 +80,7 @@ export async function createScene(options: SceneOptions, first: BlockId, time: P
   addSky(stage, world);
   addIsland(stage, world);
   const carpark = createCarpark(stage, world, plant);
-  const code = createCode(options.ink);
+  const code = createCode();
   const post = createPost(renderer, uniforms.uT, code);
   const camera = new THREE.PerspectiveCamera(28, 1, 0.5, 700);
 
@@ -550,7 +551,8 @@ export async function createScene(options: SceneOptions, first: BlockId, time: P
       last = now;
       shownAt = now;
       if (!introduced && !still && scrollY < height * 0.2) {
-        code.open(singaporeClock(new Date()).split(" ")[0]);
+        if (options.firstVisit) code.open(singaporeClock(new Date()).split(" ")[0]);
+        else code.reveal();
       }
       introduced = true;
     }
@@ -597,11 +599,6 @@ export async function createScene(options: SceneOptions, first: BlockId, time: P
       time = wanted; // it may have been changed again meanwhile
       snap = true;
       touch.idle = 0;
-    },
-    /** For trying out the opening. */
-    replay(ink: Ink) {
-      code.setInk(ink);
-      code.open(singaporeClock(new Date()).split(" ")[0]);
     },
     /** Move the carpark clock by hand. It stops running by itself. */
     setSlot(slot: number) {

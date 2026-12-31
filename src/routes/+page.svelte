@@ -14,7 +14,7 @@
   let more = $state<HTMLElement>();
   /** The menu gets a background once page content scrolls under it. */
   let overPage = $state(false);
-  let night = $state(false);
+  let night = $state(true); // the scene opens dark
 
   onMount(() => {
     const onScroll = () => {

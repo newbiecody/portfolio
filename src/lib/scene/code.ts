@@ -149,15 +149,12 @@ vec3 decode(vec3 c, vec2 p) {
 }
 `;
 
-export type Ink = "green" | "blue";
-const INKS: Record<Ink, string> = { green: "#1fff6a", blue: "#5cc4ff" };
-
 /** Seconds: how long the camera pulls back, and when the code starts to turn real. */
 const INTRO = { pull: 3.7, melt: 1.7, end: 4.2 };
 const SWAP = { into: 0.6, hold: 0.1, out: 1.3 };
 
 /** Turns the picture into letters and back: once when the scene opens, briefly when it changes. */
-export function createCode(ink: Ink) {
+export function createCode() {
   const numerals = document.createElement("canvas");
   [numerals.width, numerals.height] = NUMERALS;
   const uniforms = {
@@ -167,7 +164,7 @@ export function createCode(ink: Ink) {
     uNumeral: { value: 0 },
     uClock: { value: 0 },
     uPixel: { value: 1 },
-    uInk: { value: new THREE.Color() },
+    uInk: { value: new THREE.Color("#1fff6a").convertLinearToSRGB() },
     uFocus: { value: new THREE.Vector2(0.5, 0.5) },
     /** Right edge of the text if it is beside the scene, else its top edge. Shares of the screen. */
     uText: { value: new THREE.Vector2() },
@@ -191,9 +188,6 @@ export function createCode(ink: Ink) {
     get active() {
       return uniforms.uCode.value > 0;
     },
-    setInk(next: Ink) {
-      uniforms.uInk.value.set(INKS[next]).convertLinearToSRGB();
-    },
     open(words: string) {
       const g = numerals.getContext("2d")!;
       g.clearRect(0, 0, ...NUMERALS);
@@ -213,6 +207,10 @@ export function createCode(ink: Ink) {
         // Pressed again on the way out: carry on from the same amount of code.
         swap = swap < Infinity ? Math.min(swap, uniforms.uCode.value * SWAP.into) : 0;
       });
+    },
+    /** Start as code and turn real straight away. */
+    reveal() {
+      swap = SWAP.into;
     },
     skip() {
       intro = Infinity;
@@ -252,7 +250,6 @@ export function createCode(ink: Ink) {
       uniforms.uNumerals.value.dispose();
     },
   };
-  code.setInk(ink);
   return code;
 }
 export type Code = ReturnType<typeof createCode>;
