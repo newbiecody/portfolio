@@ -1,6 +1,4 @@
 <script lang="ts">
-  import { base } from "$app/paths";
-  import SectionHeader from "$lib/components/SectionHeader.svelte";
 
   const siteUrl = "https://dansonkang.com";
   const title = "Testing two local coding models on 30 of my own commits — a test note";
@@ -61,9 +59,8 @@
 </svelte:head>
 
 <div class="page">
-  <article class="page-col">
+  <article>
     <header>
-      <a class="backlink" href="{base}/">← danson kang</a>
       <h1>Testing two local coding models on 30 of my own commits</h1>
       <p class="subtitle">
         A note on whether a 24 GB Mac can take on real coding tasks, and how
@@ -81,7 +78,7 @@
     </div>
 
     <section>
-      <SectionHeader text="Why I tried this" level={2} />
+      <h2>Why I tried this</h2>
       <div class="prose">
         <p>
           I had two jobs in mind for a local model: researching my stock
@@ -108,7 +105,7 @@
     </section>
 
     <section>
-      <SectionHeader text="Using my own history as the test" level={2} />
+      <h2>Using my own history as the test</h2>
       <div class="prose">
         <p>
           Public benchmarks don't look much like my code, so I used my commit
@@ -143,7 +140,7 @@
     </section>
 
     <section>
-      <SectionHeader text="Results" level={2} />
+      <h2>Results</h2>
       <figure class="chart">
         {#each solved as g (g.model)}
           <div class="group">{g.model}</div>
@@ -160,7 +157,7 @@
           are drawn on a scale of 18.
         </figcaption>
       </figure>
-      <div class="prose after-chart">
+      <div class="prose">
         <p>
           Qwen4 solved 17 of 18 in each of three runs without thinking,
           usually in about 15 seconds a task. Letting it think first gave the
@@ -175,7 +172,7 @@
     </section>
 
     <section>
-      <SectionHeader text="The result I nearly published" level={2} />
+      <h2>The result I nearly published</h2>
       <div class="prose">
         <p>
           My first draft of this note said Dory had failed. Its best run had
@@ -198,8 +195,8 @@
     </section>
 
     <section>
-      <SectionHeader text="A pass was not a pass" level={2} />
-      <div class="prose before-chart">
+      <h2>A pass was not a pass</h2>
+      <div class="prose">
         <p>
           This is the part I'd take to any AI coding setup. With thinking off,
           Dory produced 35 answers that passed the check it could see. The
@@ -227,7 +224,7 @@
           100% of that model's passes.
         </figcaption>
       </figure>
-      <div class="prose after-chart">
+      <div class="prose">
         <p>
           Thinking cut that sharply, to 5 wrong out of 45, but didn't remove
           it. Qwen4 wasn't immune either. All of its misses, one in each
@@ -240,7 +237,7 @@
     </section>
 
     <section>
-      <SectionHeader text="What it costs" level={2} />
+      <h2>What it costs</h2>
       <div class="prose">
         <p>
           Qwen4 peaked at 16.3 GB on a 24 GB machine. With my usual apps open
@@ -258,7 +255,7 @@
     </section>
 
     <section>
-      <SectionHeader text="What this doesn't show" level={2} />
+      <h2>What this doesn't show</h2>
       <div class="prose">
         <ul>
           <li>
@@ -283,7 +280,7 @@
     </section>
 
     <section>
-      <SectionHeader text="Where I ended up" level={2} />
+      <h2>Where I ended up</h2>
       <div class="prose">
         <p>
           I'd use Qwen4 for batches of small, well-described changes: queue
@@ -303,112 +300,21 @@
 </div>
 
 <style>
-  header h1 {
-    font-family: var(--font-display);
-    font-size: 2.5rem;
-    font-weight: 700;
-    margin-top: 1.25rem;
-  }
-  .backlink {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    text-decoration: none;
-    color: inherit;
-    opacity: 0.55;
-    transition: opacity 0.2s ease;
-  }
-  .backlink:hover {
-    opacity: 1;
-  }
-  .subtitle {
-    margin-top: 0.75rem;
-    opacity: 0.7;
-    line-height: 1.6;
-  }
-  .stats {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1px;
-    background: var(--border);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    overflow: hidden;
-  }
-  @media (max-width: 600px) {
-    .stats {
-      grid-template-columns: 1fr;
-    }
-  }
-  .stat {
-    background: var(--bg);
-    padding: 1rem 0.75rem;
-    text-align: center;
-  }
-  .stat-value {
-    font-family: var(--font-display);
-    font-size: 1.5rem;
-    font-weight: 700;
-  }
-  .stat-label {
-    font-family: var(--font-mono);
-    font-size: 0.62rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    opacity: 0.55;
-    margin-top: 0.25rem;
-  }
-  .prose {
-    display: grid;
-    gap: 0.75rem;
-    opacity: 0.75;
-    line-height: 1.7;
-    font-size: 0.925rem;
-  }
-  .prose ul {
-    display: grid;
-    gap: 0.5rem;
-    padding-left: 1.25rem;
-    list-style: disc;
-  }
-  .chart {
-    margin: 0;
-    padding: 1.25rem;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-  }
-  .chart figcaption {
-    margin-top: 1rem;
-    font-size: 0.8rem;
-    line-height: 1.6;
-    opacity: 0.65;
-  }
-  .before-chart {
-    margin-bottom: 1.5rem;
-  }
-  .after-chart {
-    margin-top: 1.5rem;
-  }
   .group {
+    margin-top: 24px;
     font-weight: 600;
-    font-size: 0.85rem;
-    margin-top: 1rem;
   }
   .group:first-child {
     margin-top: 0;
   }
   .row {
     display: grid;
-    grid-template-columns: 13rem 1fr 9.5rem;
+    grid-template-columns: 200px 1fr 130px;
     align-items: center;
-    gap: 0.75rem;
-    margin-top: 0.4rem;
-    font-size: 0.8rem;
+    gap: 12px;
+    margin-top: 6px;
+    font-size: 15px;
     line-height: 1.4;
-  }
-  .row-label {
-    opacity: 0.75;
   }
   .row-value {
     font-variant-numeric: tabular-nums;
@@ -417,45 +323,38 @@
     display: flex;
     gap: 2px;
     height: 14px;
-    border-left: 1px solid var(--border);
+    border-left: 1px solid var(--ink);
   }
   .bar {
-    background: color-mix(in srgb, var(--fg) 55%, var(--bg));
-  }
-  .track .bar:last-child {
-    border-radius: 0 4px 4px 0;
+    background: #5f8296;
   }
   .bar.wrong {
-    background: var(--accent);
+    background: var(--mark);
   }
   .legend {
     display: flex;
-    gap: 1.25rem;
-    margin-bottom: 0.75rem;
-    font-size: 0.8rem;
+    gap: 20px;
+    margin-bottom: 12px;
+    font-size: 15px;
   }
   .legend span {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: 8px;
   }
   .swatch {
-    width: 10px;
-    height: 10px;
-    border-radius: 2px;
+    width: 12px;
+    height: 12px;
   }
   @media (max-width: 600px) {
     .row {
       grid-template-columns: 1fr auto;
-      gap: 0.25rem 0.75rem;
-      margin-top: 0.75rem;
+      gap: 4px 12px;
+      margin-top: 12px;
     }
     .track {
       grid-column: 1 / -1;
       grid-row: 2;
     }
-  }
-  section :global(.section-header) {
-    margin-bottom: 0.75rem;
   }
 </style>

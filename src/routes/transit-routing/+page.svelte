@@ -1,6 +1,5 @@
 <script lang="ts">
   import { base } from "$app/paths";
-  import SectionHeader from "$lib/components/SectionHeader.svelte";
 
   const siteUrl = "https://dansonkang.com";
   const title = "The crow beat the commuter — a short note";
@@ -35,9 +34,8 @@
 </svelte:head>
 
 <div class="page">
-  <article class="page-col">
+  <article>
     <header>
-      <a class="backlink" href="{base}/">← danson kang</a>
       <h1>The crow beat the commuter</h1>
       <p class="subtitle">
         A short note on replacing straight-line distances in
@@ -56,7 +54,7 @@
     </div>
 
     <section>
-      <SectionHeader text="The experiment" level={2} />
+      <h2>The experiment</h2>
       <div class="prose">
         <p>
           Flatlas prices a flat with a hedonic regression: log price against
@@ -85,7 +83,7 @@
     </section>
 
     <section>
-      <SectionHeader text="Checking why" level={2} />
+      <h2>Checking why</h2>
       <div class="prose">
         <p>
           When I reverted it I had two guesses about why. I had the data to check both, so I re-ran the experiment on today's database: 154,330 resales from
@@ -102,7 +100,7 @@
     </section>
 
     <section>
-      <SectionHeader text="Guess 1: feature overlap" level={2} />
+      <h2>Guess 1: feature overlap</h2>
       <div class="prose">
         <p>
           This one holds up. Across blocks, routed distance to the CBD
@@ -145,7 +143,7 @@
     </section>
 
     <section>
-      <SectionHeader text="Guess 2: the stable proxy" level={2} />
+      <h2>Guess 2: the stable proxy</h2>
       <div class="prose">
         <p>
           The idea was that routes are measured today, so a flat sold years
@@ -177,7 +175,7 @@
     </section>
 
     <section>
-      <SectionHeader text="Where the routing went" level={2} />
+      <h2>Where the routing went</h2>
       <div class="prose">
         <p>
           The model went back to straight-line distances, but the routing stayed in the app. The API still reads the stored distance and transfers
@@ -195,7 +193,7 @@
     </section>
 
     <section>
-      <SectionHeader text="What I do now" level={2} />
+      <h2>What I do now</h2>
       <div class="prose">
         <p>
           A feature can be a better description of the world and a worse input
@@ -210,100 +208,9 @@
 </div>
 
 <style>
-  header h1 {
-    font-family: var(--font-display);
-    font-size: 2.5rem;
-    font-weight: 700;
-    margin-top: 1.25rem;
-  }
-  .backlink {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    text-decoration: none;
-    color: inherit;
-    opacity: 0.55;
-    transition: opacity 0.2s ease;
-  }
-  .backlink:hover {
-    opacity: 1;
-  }
-  .subtitle {
-    margin-top: 0.75rem;
-    opacity: 0.7;
-    line-height: 1.6;
-  }
-  .subtitle a {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-  .stats {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1px;
-    background: var(--border);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    overflow: hidden;
-  }
-  @media (max-width: 600px) {
-    .stats {
-      grid-template-columns: 1fr;
-    }
-  }
-  .stat {
-    background: var(--bg);
-    padding: 1rem 0.75rem;
-    text-align: center;
-  }
-  .stat-value {
-    font-family: var(--font-display);
-    font-size: 1.5rem;
-    font-weight: 700;
-  }
-  .stat-label {
-    font-family: var(--font-mono);
-    font-size: 0.62rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    opacity: 0.55;
-    margin-top: 0.25rem;
-  }
-  .prose {
-    display: grid;
-    gap: 0.75rem;
-    opacity: 0.75;
-    line-height: 1.7;
-    font-size: 0.925rem;
-  }
-  .results {
-    width: 100%;
-    margin: 1rem 0;
-    border-collapse: collapse;
-    font-size: 0.85rem;
-    border: 1px solid var(--border);
-  }
-  .results th,
-  .results td {
-    padding: 0.5rem 0.75rem;
-    border-bottom: 1px solid var(--border);
-    text-align: left;
-  }
-  .results th:last-child,
-  .results td:last-child {
+  .results :is(th, td):last-child {
+    padding-right: 0;
     text-align: right;
-    font-family: var(--font-mono);
     white-space: nowrap;
-  }
-  .results th {
-    font-family: var(--font-mono);
-    font-size: 0.68rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    opacity: 0.6;
-  }
-  section :global(.section-header) {
-    margin-bottom: 0.75rem;
   }
 </style>

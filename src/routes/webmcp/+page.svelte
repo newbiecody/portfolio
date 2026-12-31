@@ -1,6 +1,4 @@
 <script lang="ts">
-  import { base } from "$app/paths";
-  import SectionHeader from "$lib/components/SectionHeader.svelte";
 
   const siteUrl = "https://dansonkang.com";
   const title = "Evaluating WebMCP for design QA — a short note";
@@ -92,9 +90,8 @@ const styles = await page.getByTestId("primary-button").evaluate((el) => {
 </svelte:head>
 
 <div class="page">
-  <article class="page-col">
+  <article>
     <header>
-      <a class="backlink" href="{base}/">← danson kang</a>
       <h1>Evaluating WebMCP for design QA</h1>
       <p class="subtitle">
         A short note on why a new browser standard didn't fit an
@@ -112,7 +109,7 @@ const styles = await page.getByTestId("primary-button").evaluate((el) => {
     </div>
 
     <section>
-      <SectionHeader text="The requirement" level={2} />
+      <h2>The requirement</h2>
       <div class="prose">
         <p>
           I wanted design-versus-implementation QA that runs without a
@@ -130,7 +127,7 @@ const styles = await page.getByTestId("primary-button").evaluate((el) => {
     </section>
 
     <section>
-      <SectionHeader text="What WebMCP is" level={2} />
+      <h2>What WebMCP is</h2>
       <div class="prose">
         <p>
           WebMCP is a proposal from the W3C Web Machine Learning Community
@@ -145,14 +142,14 @@ const styles = await page.getByTestId("primary-button").evaluate((el) => {
           an <code>execute</code> function:
         </p>
       </div>
-      <pre class="diagram">{imperative}</pre>
+      <pre>{imperative}</pre>
       <div class="prose">
         <p>
           The declarative one annotates an HTML form, and the browser
           builds the tool schema from the form's fields:
         </p>
       </div>
-      <pre class="diagram">{declarative}</pre>
+      <pre>{declarative}</pre>
       <div class="prose">
         <p>
           By default a user still has to click Submit on a declarative tool.
@@ -163,7 +160,7 @@ const styles = await page.getByTestId("primary-button").evaluate((el) => {
     </section>
 
     <section>
-      <SectionHeader text="Why it failed the requirement" level={2} />
+      <h2>Why it failed the requirement</h2>
       <div class="prose">
         <p>
           Chrome's documentation says the API is primarily designed for
@@ -183,7 +180,7 @@ const styles = await page.getByTestId("primary-button").evaluate((el) => {
     </section>
 
     <section>
-      <SectionHeader text="What Playwright gives instead" level={2} />
+      <h2>What Playwright gives instead</h2>
       <div class="prose">
         <p>
           Playwright drives the page from outside, runs headless by
@@ -192,7 +189,7 @@ const styles = await page.getByTestId("primary-button").evaluate((el) => {
           values to compare with exported Figma tokens.
         </p>
       </div>
-      <pre class="diagram">{playwright}</pre>
+      <pre>{playwright}</pre>
       <div class="table-wrap">
         <table>
           <thead>
@@ -216,7 +213,7 @@ const styles = await page.getByTestId("primary-button").evaluate((el) => {
     </section>
 
     <section>
-      <SectionHeader text="Where it does fit" level={2} />
+      <h2>Where it does fit</h2>
       <div class="prose">
         <p>
           WebMCP suits the part of the work where a person and an agent
@@ -230,7 +227,7 @@ const styles = await page.getByTestId("primary-button").evaluate((el) => {
     </section>
 
     <section>
-      <SectionHeader text="What I do now" level={2} />
+      <h2>What I do now</h2>
       <div class="prose">
         <p>
           I now write down the requirement before I look at the tool. Here it was a check that runs unattended, gives the same result every run, and needs nothing from the app under test. WebMCP failed the first and the last. Playwright meets all three.
@@ -239,125 +236,3 @@ const styles = await page.getByTestId("primary-button").evaluate((el) => {
     </section>
   </article>
 </div>
-
-<style>
-  header h1 {
-    font-family: var(--font-display);
-    font-size: 2.5rem;
-    font-weight: 700;
-    margin-top: 1.25rem;
-  }
-  .backlink {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    text-decoration: none;
-    color: inherit;
-    opacity: 0.55;
-    transition: opacity 0.2s ease;
-  }
-  .backlink:hover {
-    opacity: 1;
-  }
-  .subtitle {
-    margin-top: 0.75rem;
-    opacity: 0.7;
-    line-height: 1.6;
-  }
-  .stats {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1px;
-    background: var(--border);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    overflow: hidden;
-  }
-  @media (max-width: 600px) {
-    .stats {
-      grid-template-columns: 1fr;
-    }
-  }
-  .stat {
-    background: var(--bg);
-    padding: 1rem 0.75rem;
-    text-align: center;
-  }
-  .stat-value {
-    font-family: var(--font-display);
-    font-size: 1.25rem;
-    font-weight: 700;
-  }
-  .stat-label {
-    font-family: var(--font-mono);
-    font-size: 0.62rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    opacity: 0.55;
-    margin-top: 0.25rem;
-  }
-  .prose {
-    display: grid;
-    gap: 0.75rem;
-    opacity: 0.75;
-    line-height: 1.7;
-    font-size: 0.925rem;
-  }
-  .prose code {
-    font-family: var(--font-mono);
-    font-size: 0.85em;
-  }
-  .diagram {
-    width: fit-content;
-    max-width: 100%;
-    font-family: var(--font-mono);
-    font-size: 0.68rem;
-    line-height: 1.35;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 1rem;
-    margin: 1rem auto;
-    overflow-x: auto;
-    opacity: 0.85;
-  }
-  .table-wrap {
-    margin: 1rem 0;
-    overflow-x: auto;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-  }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.8rem;
-    line-height: 1.5;
-  }
-  th,
-  td {
-    text-align: left;
-    vertical-align: top;
-    padding: 0.6rem 0.75rem;
-    border-bottom: 1px solid var(--border);
-  }
-  tbody tr:last-child th,
-  tbody tr:last-child td {
-    border-bottom: none;
-  }
-  thead th {
-    font-family: var(--font-mono);
-    font-size: 0.62rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    opacity: 0.55;
-  }
-  tbody th {
-    font-weight: 600;
-  }
-  td {
-    opacity: 0.75;
-  }
-  section :global(.section-header) {
-    margin-bottom: 0.75rem;
-  }
-</style>

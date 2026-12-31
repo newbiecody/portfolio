@@ -1,6 +1,5 @@
 <script lang="ts">
   import { base } from "$app/paths";
-  import SectionHeader from "$lib/components/SectionHeader.svelte";
 
   const siteUrl = "https://dansonkang.com";
   const title = "Do HDB towns beat their 1990s peaks in real terms? — a data note";
@@ -125,9 +124,8 @@ GROUP BY town HAVING count(*) = 4 AND min(c) >= 100;`;
 -->
 
 <div class="page">
-  <article class="page-col">
+  <article>
     <header>
-      <a class="backlink" href="{base}/">← danson kang</a>
       <h1>Do HDB towns beat their 1990s peaks in real terms?</h1>
       <p class="subtitle">
         A data note on how <a href="{base}/flatlas">Flatlas</a> computes real
@@ -145,7 +143,7 @@ GROUP BY town HAVING count(*) = 4 AND min(c) >= 100;`;
     </div>
 
     <section>
-      <SectionHeader text="The question" level={2} />
+      <h2>The question</h2>
       <div class="prose">
         <p>
           Flatlas has a time slider and a nominal / real toggle. Real prices
@@ -162,7 +160,7 @@ GROUP BY town HAVING count(*) = 4 AND min(c) >= 100;`;
     </section>
 
     <section>
-      <SectionHeader text="How real $/sqm is computed" level={2} />
+      <h2>How real $/sqm is computed</h2>
       <div class="prose">
         <p>
           Every resale transaction carries a price and a floor area. The ETL
@@ -179,7 +177,7 @@ GROUP BY town HAVING count(*) = 4 AND min(c) >= 100;`;
           town sees in a single month.
         </p>
       </div>
-      <pre class="diagram">{sql}</pre>
+      <pre>{sql}</pre>
       <div class="prose">
         <p>
           Two details of the deflator matter. CPI is annual and matched on the
@@ -193,7 +191,7 @@ GROUP BY town HAVING count(*) = 4 AND min(c) >= 100;`;
     </section>
 
     <section>
-      <SectionHeader text="Defining the peak, and the towns" level={2} />
+      <h2>Defining the peak, and the towns</h2>
       <div class="prose">
         <p>
           A <strong>peak</strong> is a town's highest annual median real
@@ -212,11 +210,11 @@ GROUP BY town HAVING count(*) = 4 AND min(c) >= 100;`;
           make it 23. The count of 22 depends on that threshold.
         </p>
       </div>
-      <pre class="diagram">{peakSql}</pre>
+      <pre>{peakSql}</pre>
     </section>
 
     <section>
-      <SectionHeader text="The result" level={2} />
+      <h2>The result</h2>
       <div class="prose">
         <p>
           On this definition, none of the 22 towns is below its 1996–99 peak.
@@ -283,7 +281,7 @@ GROUP BY town HAVING count(*) = 4 AND min(c) >= 100;`;
     </section>
 
     <section>
-      <SectionHeader text="What the number doesn't control for" level={2} />
+      <h2>What the number doesn't control for</h2>
       <div class="prose">
         <p>
           A town median is not a like-for-like price. The set of flats sold
@@ -319,7 +317,7 @@ GROUP BY town HAVING count(*) = 4 AND min(c) >= 100;`;
     </section>
 
     <section>
-      <SectionHeader text="Other caveats" level={2} />
+      <h2>Other caveats</h2>
       <div class="prose">
         <ul>
           <li>
@@ -345,7 +343,7 @@ GROUP BY town HAVING count(*) = 4 AND min(c) >= 100;`;
     </section>
 
     <section>
-      <SectionHeader text="What I take from it" level={2} />
+      <h2>What I take from it</h2>
       <div class="prose">
         <p>
           In real terms the late-90s peak was a high point, and several towns spent a decade or more below it. In the latest 12 months all 22 towns are above it, by anywhere from a few percent to more than double. Older flats make up more of today's sales than they did then, which hides part of the gain.
@@ -356,165 +354,27 @@ GROUP BY town HAVING count(*) = 4 AND min(c) >= 100;`;
 </div>
 
 <style>
-  header h1 {
-    font-family: var(--font-display);
-    font-size: 2.5rem;
-    font-weight: 700;
-    margin-top: 1.25rem;
-  }
-  .backlink {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    text-decoration: none;
-    color: inherit;
-    opacity: 0.55;
-    transition: opacity 0.2s ease;
-  }
-  .backlink:hover {
-    opacity: 1;
-  }
-  .subtitle {
-    margin-top: 0.75rem;
-    opacity: 0.7;
-    line-height: 1.6;
-  }
-  .subtitle a,
-  .prose a {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-  .stats {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1px;
-    background: var(--border);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    overflow: hidden;
-  }
-  @media (max-width: 600px) {
-    .stats {
-      grid-template-columns: 1fr;
-    }
-  }
-  .stat {
-    background: var(--bg);
-    padding: 1rem 0.75rem;
-    text-align: center;
-  }
-  .stat-value {
-    font-family: var(--font-display);
-    font-size: 1.5rem;
-    font-weight: 700;
-  }
-  .stat-label {
-    font-family: var(--font-mono);
-    font-size: 0.62rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    opacity: 0.55;
-    margin-top: 0.25rem;
-  }
-  .prose {
-    display: grid;
-    gap: 0.75rem;
-    opacity: 0.75;
-    line-height: 1.7;
-    font-size: 0.925rem;
-  }
-  .prose code {
-    font-family: var(--font-mono);
-    font-size: 0.85em;
-  }
-  .prose ul {
-    display: grid;
-    gap: 0.5rem;
-    padding-left: 1.25rem;
-    list-style: disc;
-  }
-  .diagram {
-    width: fit-content;
-    max-width: 100%;
-    font-family: var(--font-mono);
-    font-size: 0.68rem;
-    line-height: 1.35;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 1rem;
-    margin: 1rem auto;
-    overflow-x: auto;
-    opacity: 0.85;
-  }
-  .table-wrap {
-    margin: 1rem 0;
-    overflow-x: auto;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-  }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.8rem;
-    line-height: 1.5;
-  }
   th,
   td {
-    text-align: left;
-    vertical-align: top;
-    padding: 0.5rem 0.75rem;
-    border-bottom: 1px solid var(--border);
     white-space: nowrap;
-  }
-  tbody tr:last-child th,
-  tbody tr:last-child td {
-    border-bottom: none;
-  }
-  thead th {
-    font-family: var(--font-mono);
-    font-size: 0.62rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    opacity: 0.55;
-  }
-  tbody th {
-    font-weight: 600;
-  }
-  td {
-    opacity: 0.75;
-  }
-  .chart {
-    margin: 1.5rem 0 0;
-    padding: 1rem 0.5rem;
-    border: 1px solid var(--border);
-    border-radius: 12px;
   }
   .chart svg {
     display: block;
     width: 100%;
     height: auto;
   }
-  .chart figcaption {
-    margin-top: 0.75rem;
-    padding: 0 0.75rem;
-    font-size: 0.8rem;
-    line-height: 1.6;
-    opacity: 0.65;
-  }
   .grid {
-    stroke: var(--border);
+    stroke: var(--rule);
     stroke-width: 1;
   }
   .tick,
   .label {
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    fill: var(--fg);
-    fill-opacity: 0.6;
+    fill: var(--soft);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
   }
   .label {
-    fill-opacity: 0.85;
+    fill: var(--ink);
   }
   .line {
     fill: none;
@@ -522,18 +382,13 @@ GROUP BY town HAVING count(*) = 4 AND min(c) >= 100;`;
     stroke-linejoin: round;
   }
   .s-accent {
-    stroke: var(--accent);
+    stroke: var(--mark);
   }
   .s-solid {
-    stroke: var(--fg);
-    stroke-opacity: 0.8;
+    stroke: var(--ink);
   }
   .s-dash {
-    stroke: var(--fg);
-    stroke-opacity: 0.8;
+    stroke: var(--ink);
     stroke-dasharray: 5 4;
-  }
-  section :global(.section-header) {
-    margin-bottom: 0.75rem;
   }
 </style>

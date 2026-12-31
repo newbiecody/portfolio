@@ -3,6 +3,7 @@
   import { base } from "$app/paths";
   import BlockScene from "$lib/components/BlockScene.svelte";
   import Links from "$lib/components/Links.svelte";
+  import SiteNav from "$lib/components/SiteNav.svelte";
   import { aiPractices, contacts, jobs, noteGroups, projects, type Entry } from "$lib/home-content";
 
   const siteUrl = "https://dansonkang.com";
@@ -28,7 +29,6 @@
   <title>{title}</title>
   <meta name="description" content={description} />
   <link rel="canonical" href="{siteUrl}/" />
-  <meta name="theme-color" content="#cfe9f5" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content={title} />
   <meta property="og:description" content={description} />
@@ -40,10 +40,6 @@
   <meta name="twitter:title" content={title} />
   <meta name="twitter:description" content={description} />
   <meta name="twitter:image" content="{siteUrl}/images/og.png" />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300..600&display=swap"
-    rel="stylesheet"
-  />
 </svelte:head>
 
 {#snippet entries(items: Entry[])}
@@ -64,13 +60,7 @@
 {/snippet}
 
 <div class="home">
-  <nav class:solid={overPage} aria-label="Main">
-    <b>Danson Kang</b>
-    <a href="#work">Work</a>
-    <a href="#projects">Projects</a>
-    <a href="#notes">Notes</a>
-    <a href="{base}/resume">Résumé</a>
-  </nav>
+  <SiteNav solid={overPage} />
 
   <BlockScene cover={more} />
 
@@ -123,71 +113,14 @@
 </div>
 
 <style>
-  /* One fixed palette, a clear tropical morning, so this page has no dark mode. */
   .home {
-    --ink: #0b2836;
-    --soft: #1f4353;
-    --panel: #e6f4fa;
-    --gutter: max(4.5vw, 18px);
     position: relative;
-    background: #cfe9f5;
-    color: var(--ink);
-    color-scheme: light;
-    font:
-      400 17px/1.55 "Hanken Grotesk",
-      "Helvetica Neue",
-      Arial,
-      sans-serif;
-  }
-  /* The site-wide paper grain would dull the sky. */
-  :global(body:has(.home)::before) {
-    display: none;
-  }
-  .home :global(:is(h1, h2)) {
-    font-size: clamp(38px, 4.1vw, 56px);
-    font-weight: 400;
-    line-height: 1.06;
-    letter-spacing: -0.03em;
-    text-wrap: balance;
+    background: var(--sky);
   }
   .home :global(a) {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    text-decoration: underline 1px rgb(11 40 54 / 0.45);
-    text-underline-offset: 0.28em;
-  }
-  .home :global(a:hover) {
-    color: inherit;
-    text-decoration-color: currentColor;
-  }
-  .home :global(:focus-visible) {
-    outline: 2px solid var(--ink);
-    outline-offset: 4px;
-  }
-
-  nav {
-    position: fixed;
-    inset: 0 0 auto;
-    z-index: 3;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 24px;
-    padding: 14px var(--gutter);
-    font-size: 15px;
-  }
-  nav.solid {
-    background: var(--panel);
-  }
-  nav b {
-    display: flex;
-    align-items: center;
-    min-height: 44px;
-    margin-right: auto;
-    font-weight: 600;
-  }
-  nav a:not(:hover) {
-    text-decoration: none;
   }
 
   /* The top edge is Block 142's roofline. */
@@ -204,7 +137,7 @@
     gap: 20px 48px;
     max-width: 1240px;
     padding-block: 52px;
-    border-top: 1px solid rgb(11 40 54 / 0.2);
+    border-top: 1px solid var(--rule);
     scroll-margin-top: 60px;
   }
   section:first-child {
@@ -237,7 +170,7 @@
     width: 100%;
     max-width: 560px;
     margin-top: 16px;
-    border: 1px solid rgb(11 40 54 / 0.2);
+    border: 1px solid var(--rule);
   }
   .entries {
     display: grid;
@@ -280,7 +213,7 @@
   }
 
   @media (max-width: 999px) {
-    .home :global(:is(h1, h2)) {
+    .more h2 {
       font-size: 34px;
     }
   }
@@ -291,15 +224,6 @@
     }
     section {
       padding-block: 40px;
-    }
-    nav {
-      gap: 0 16px;
-    }
-    nav b {
-      width: 100%;
-    }
-    nav.solid b {
-      display: none;
     }
   }
 </style>

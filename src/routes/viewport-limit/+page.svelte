@@ -1,6 +1,5 @@
 <script lang="ts">
   import { base } from "$app/paths";
-  import SectionHeader from "$lib/components/SectionHeader.svelte";
 
   const siteUrl = "https://dansonkang.com";
   const title = "The LIMIT that hid part of the map — a short note";
@@ -27,9 +26,8 @@
 </svelte:head>
 
 <div class="page">
-  <article class="page-col">
+  <article>
     <header>
-      <a class="backlink" href="{base}/">← danson kang</a>
       <h1>The LIMIT that hid part of the map</h1>
       <p class="subtitle">
         A short note on a row cap in <a href="{base}/flatlas">Flatlas</a> that
@@ -47,7 +45,7 @@
     </div>
 
     <section>
-      <SectionHeader text="The setup" level={2} />
+      <h2>The setup</h2>
       <div class="prose">
         <p>
           When you panned the map, the API fetched recent resale transactions
@@ -66,7 +64,7 @@
     </section>
 
     <section>
-      <SectionHeader text="The bug" level={2} />
+      <h2>The bug</h2>
       <div class="prose">
         <p>
           The backstop reintroduced the problem the per-block limit was meant
@@ -77,7 +75,7 @@
           response covered only 262.
         </p>
       </div>
-      <pre class="diagram">{`  ORDER BY sale_month DESC  LIMIT 5000
+      <pre>{`  ORDER BY sale_month DESC  LIMIT 5000
 
   block A   2026-09  2026-08  2026-08  …   ┐
   block B   2026-09  2026-07  …            ├─ newest 5,000 rows
@@ -88,7 +86,7 @@
     </section>
 
     <section>
-      <SectionHeader text="The fix: rank first, then date" level={2} />
+      <h2>The fix: rank first, then date</h2>
       <div class="prose">
         <p>
           Inside the <code>LATERAL</code>, each block's rows get a rank with
@@ -96,7 +94,7 @@
           that rank before the date:
         </p>
       </div>
-      <pre class="diagram">{`  ORDER BY rn, sale_month DESC  LIMIT 5000
+      <pre>{`  ORDER BY rn, sale_month DESC  LIMIT 5000
 
   rn = 1   newest row of every block     ← all kept first
   rn = 2   second-newest of every block
@@ -114,7 +112,7 @@
     </section>
 
     <section>
-      <SectionHeader text="The lesson" level={2} />
+      <h2>The lesson</h2>
       <div class="prose">
         <p>
           A <code>LIMIT</code> raises two questions: how many rows, and which
@@ -134,93 +132,3 @@
     </section>
   </article>
 </div>
-
-<style>
-  header h1 {
-    font-family: var(--font-display);
-    font-size: 2.5rem;
-    font-weight: 700;
-    margin-top: 1.25rem;
-  }
-  .backlink {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    text-decoration: none;
-    color: inherit;
-    opacity: 0.55;
-    transition: opacity 0.2s ease;
-  }
-  .backlink:hover {
-    opacity: 1;
-  }
-  .subtitle {
-    margin-top: 0.75rem;
-    opacity: 0.7;
-    line-height: 1.6;
-  }
-  .subtitle a {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-  .stats {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1px;
-    background: var(--border);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    overflow: hidden;
-  }
-  @media (max-width: 600px) {
-    .stats {
-      grid-template-columns: 1fr;
-    }
-  }
-  .stat {
-    background: var(--bg);
-    padding: 1rem 0.75rem;
-    text-align: center;
-  }
-  .stat-value {
-    font-family: var(--font-display);
-    font-size: 1.5rem;
-    font-weight: 700;
-  }
-  .stat-label {
-    font-family: var(--font-mono);
-    font-size: 0.62rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    opacity: 0.55;
-    margin-top: 0.25rem;
-  }
-  .prose {
-    display: grid;
-    gap: 0.75rem;
-    opacity: 0.75;
-    line-height: 1.7;
-    font-size: 0.925rem;
-  }
-  .prose code {
-    font-family: var(--font-mono);
-    font-size: 0.85em;
-  }
-  .diagram {
-    width: fit-content;
-    max-width: 100%;
-    font-family: var(--font-mono);
-    font-size: 0.68rem;
-    line-height: 1.35;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 1rem;
-    margin: 1rem auto;
-    overflow-x: auto;
-    opacity: 0.85;
-  }
-  section :global(.section-header) {
-    margin-bottom: 0.75rem;
-  }
-</style>

@@ -1,7 +1,5 @@
 <!-- TODO(Danson): apply this config to your repos before publishing -->
 <script lang="ts">
-  import { base } from "$app/paths";
-  import SectionHeader from "$lib/components/SectionHeader.svelte";
 
   const siteUrl = "https://dansonkang.com";
   const title = "A cooldown for new releases — a short note";
@@ -35,9 +33,8 @@
 </svelte:head>
 
 <div class="page">
-  <article class="page-col">
+  <article>
     <header>
-      <a class="backlink" href="{base}/">← danson kang</a>
       <h1>A cooldown for new releases</h1>
       <p class="subtitle">
         A short note on the May 2026 TanStack and Nx Console compromises, and the setting that would have kept the npm one off my machine.
@@ -54,7 +51,7 @@
     </div>
 
     <section>
-      <SectionHeader text="The threat model" level={2} />
+      <h2>The threat model</h2>
       <div class="prose">
         <p>
           On May 11, 2026, an attacker published two malicious versions each of
@@ -75,7 +72,7 @@
     </section>
 
     <section>
-      <SectionHeader text="Why a cooldown works" level={2} />
+      <h2>Why a cooldown works</h2>
       <div class="prose">
         <p>
           Smash-and-grab attacks depend on speed. The malicious version has to
@@ -88,7 +85,7 @@
           The setting detects nothing. It gives other people time to notice, which is enough against this kind of attack.
         </p>
       </div>
-      <pre class="diagram">{`  publish        detected       yanked
+      <pre>{`  publish        detected       yanked
      │               │             │
      ▼               ▼             ▼
   ───●───────────────●─────────────●──────────────────▶ time
@@ -102,7 +99,7 @@
     </section>
 
     <section>
-      <SectionHeader text="Config, per package manager" level={2} />
+      <h2>Config, per package manager</h2>
       <div class="prose">
         <p>
           Units differ between tools, which is an easy way to get this wrong.
@@ -140,14 +137,14 @@
           name and covers every version of it.
         </p>
       </div>
-      <pre class="diagram">{`  # pnpm-workspace.yaml
+      <pre>{`  # pnpm-workspace.yaml
   minimumReleaseAge: 10080
   minimumReleaseAgeExclude:
     - "some-package"`}</pre>
       <div class="prose">
         <p>npm, in <code>.npmrc</code>:</p>
       </div>
-      <pre class="diagram">{`  # .npmrc
+      <pre>{`  # .npmrc
   min-release-age=7`}</pre>
       <div class="prose">
         <p>
@@ -155,14 +152,14 @@
           <code>npmPreapprovedPackages</code>.
         </p>
       </div>
-      <pre class="diagram">{`  # .yarnrc.yml
+      <pre>{`  # .yarnrc.yml
   npmMinimalAgeGate: "7d"
   npmPreapprovedPackages:
     - "some-package"`}</pre>
       <div class="prose">
         <p>Bun, in <code>bunfig.toml</code>. 604800 seconds is seven days.</p>
       </div>
-      <pre class="diagram">{`  # bunfig.toml
+      <pre>{`  # bunfig.toml
   [install]
   minimumReleaseAge = 604800
   minimumReleaseAgeExcludes = ["some-package"]`}</pre>
@@ -179,7 +176,7 @@
     </section>
 
     <section>
-      <SectionHeader text="What it doesn't cover" level={2} />
+      <h2>What it doesn't cover</h2>
       <div class="prose">
         <p>
           A cooldown closes one attack class. A payload that sits dormant until
@@ -194,7 +191,7 @@
     </section>
 
     <section>
-      <SectionHeader text="The editor gap" level={2} />
+      <h2>The editor gap</h2>
       <div class="prose">
         <p>
           The same actor used credentials stolen in the TanStack compromise to
@@ -223,7 +220,7 @@
     </section>
 
     <section>
-      <SectionHeader text="The trade-offs" level={2} />
+      <h2>The trade-offs</h2>
       <div class="prose">
         <p>
           A cooldown delays security fixes too. If a CVE is published for a
@@ -248,124 +245,8 @@
 </div>
 
 <style>
-  header h1 {
-    font-family: var(--font-display);
-    font-size: 2.5rem;
-    font-weight: 700;
-    margin-top: 1.25rem;
-  }
-  .backlink {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    text-decoration: none;
-    color: inherit;
-    opacity: 0.55;
-    transition: opacity 0.2s ease;
-  }
-  .backlink:hover {
-    opacity: 1;
-  }
-  .subtitle {
-    margin-top: 0.75rem;
-    opacity: 0.7;
-    line-height: 1.6;
-  }
-  .stats {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1px;
-    background: var(--border);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    overflow: hidden;
-  }
-  @media (max-width: 600px) {
-    .stats {
-      grid-template-columns: 1fr;
-    }
-  }
-  .stat {
-    background: var(--bg);
-    padding: 1rem 0.75rem;
-    text-align: center;
-  }
-  .stat-value {
-    font-family: var(--font-display);
-    font-size: 1.5rem;
-    font-weight: 700;
-  }
-  .stat-label {
-    font-family: var(--font-mono);
-    font-size: 0.62rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    opacity: 0.55;
-    margin-top: 0.25rem;
-  }
-  .prose {
-    display: grid;
-    gap: 0.75rem;
-    opacity: 0.75;
-    line-height: 1.7;
-    font-size: 0.925rem;
-  }
-  .prose code {
-    font-family: var(--font-mono);
-    font-size: 0.85em;
-  }
-  .diagram {
-    width: fit-content;
-    max-width: 100%;
-    font-family: var(--font-mono);
-    font-size: 0.68rem;
-    line-height: 1.35;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 1rem;
-    margin: 1rem auto;
-    overflow-x: auto;
-    opacity: 0.85;
-  }
-  .table-wrap {
-    overflow-x: auto;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    margin: 1rem 0;
-  }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.8rem;
-    line-height: 1.5;
-  }
   th,
   td {
-    text-align: left;
-    padding: 0.6rem 0.75rem;
-    border-bottom: 1px solid var(--border);
     white-space: nowrap;
-  }
-  tbody tr:last-child td {
-    border-bottom: none;
-  }
-  th {
-    font-family: var(--font-mono);
-    font-size: 0.62rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    opacity: 0.55;
-    font-weight: 400;
-  }
-  td {
-    opacity: 0.8;
-  }
-  td code {
-    font-family: var(--font-mono);
-    font-size: 0.85em;
-  }
-  section :global(.section-header) {
-    margin-bottom: 0.75rem;
   }
 </style>

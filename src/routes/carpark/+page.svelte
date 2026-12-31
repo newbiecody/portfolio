@@ -1,6 +1,4 @@
 <script lang="ts">
-  import { base } from "$app/paths";
-  import SectionHeader from "$lib/components/SectionHeader.svelte";
 
   const siteUrl = "https://dansonkang.com";
   const botUrl = "https://t.me/sgcarparkpredict_bot";
@@ -31,9 +29,8 @@
 </svelte:head>
 
 <div class="page">
-  <article class="page-col">
+  <article>
     <header>
-      <a class="backlink" href="{base}/">← danson kang</a>
       <h1>Predicting parking</h1>
       <p class="subtitle">
         Every parking app in Singapore shows how many lots are free
@@ -57,7 +54,7 @@
     </div>
 
     <section>
-      <SectionHeader text="Try it" level={2} />
+      <h2>Try it</h2>
       <div class="prose">
         <p>
           The bot is live. Send it a place name or drop a location pin, and it
@@ -65,13 +62,13 @@
           have a lot when you get there.
         </p>
       </div>
-      <a class="bot-cta" href={botUrl} target="_blank" rel="noopener noreferrer"
+      <a href={botUrl} target="_blank" rel="noopener noreferrer"
         >Open @sgcarparkpredict_bot in Telegram →</a
       >
     </section>
 
     <section>
-      <SectionHeader text="Why the live number lies" level={2} />
+      <h2>Why the live number lies</h2>
       <div class="prose">
         <p>
           Singapore publishes carpark availability as open data, and several
@@ -91,7 +88,7 @@
     </section>
 
     <section>
-      <SectionHeader text="Architecture" level={2} />
+      <h2>Architecture</h2>
       <div class="prose">
         <p>
           Three processes, one database. The logger never stops, the calibrator
@@ -220,10 +217,7 @@
     </section>
 
     <section>
-      <SectionHeader
-        text="Problem 1 — wrong yes, wrong no"
-        level={2}
-      />
+      <h2>Problem 1 — wrong yes, wrong no</h2>
       <div class="prose">
         <p>
           A wrong "no" costs the user one tap: they scroll to the next carpark.
@@ -255,10 +249,7 @@
     </section>
 
     <section>
-      <SectionHeader
-        text="Problem 2 — when not to answer"
-        level={2}
-      />
+      <h2>Problem 2 — when not to answer</h2>
       <div class="prose">
         <p>
           Carparks behave differently enough that one model is the wrong shape.
@@ -288,10 +279,7 @@
     </section>
 
     <section>
-      <SectionHeader
-        text="Problem 3 — the flow, not the model"
-        level={2}
-      />
+      <h2>Problem 3 — the flow, not the model</h2>
       <div class="prose">
         <p>
           The first version of the bot asked for a destination, then asked when
@@ -320,7 +308,7 @@
     </section>
 
     <section>
-      <SectionHeader text="What it doesn't do yet" level={2} />
+      <h2>What it doesn't do yet</h2>
       <div class="prose">
         <p>
           Capacity is the honest limitation. The open feeds publish total lots
@@ -345,9 +333,9 @@
     </section>
 
     <section>
-      <SectionHeader text="Stack" level={2} />
+      <h2>Stack</h2>
       <div class="prose">
-        <p class="stack-line">
+        <p>
           TypeScript · Node · Postgres · grammY · Docker · GitHub Actions ·
           LTA DataMall · data.gov.sg · OneMap
         </p>
@@ -360,103 +348,3 @@
     </section>
   </article>
 </div>
-
-<style>
-  header h1 {
-    font-family: var(--font-display);
-    font-size: 2.5rem;
-    font-weight: 700;
-    margin-top: 1.25rem;
-  }
-  .backlink {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    text-decoration: none;
-    color: inherit;
-    opacity: 0.55;
-    transition: opacity 0.2s ease;
-  }
-  .backlink:hover {
-    opacity: 1;
-  }
-  .subtitle {
-    margin-top: 0.75rem;
-    opacity: 0.7;
-    line-height: 1.6;
-  }
-  .subtitle a,
-  .prose a {
-    color: var(--accent);
-    text-decoration: none;
-  }
-  .subtitle a:hover,
-  .prose a:hover {
-    text-decoration: underline;
-  }
-  .bot-cta {
-    display: inline-block;
-    margin-top: 1rem;
-    padding: 0.75rem 1.25rem;
-    border: 1px solid var(--accent);
-    border-radius: 999px;
-    font-family: var(--font-mono);
-    font-size: 0.8rem;
-    letter-spacing: 0.04em;
-    color: var(--accent);
-    text-decoration: none;
-    transition: background-color 0.2s ease;
-  }
-  .bot-cta:hover {
-    background: var(--accent-soft);
-  }
-  .stats {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1px;
-    background: var(--border);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    overflow: hidden;
-  }
-  .stat {
-    background: var(--bg);
-    padding: 1rem 0.75rem;
-    text-align: center;
-  }
-  .stat-value {
-    font-family: var(--font-display);
-    font-size: 1.5rem;
-    font-weight: 700;
-  }
-  .stat-label {
-    font-family: var(--font-mono);
-    font-size: 0.62rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    opacity: 0.55;
-    margin-top: 0.25rem;
-  }
-  .prose {
-    opacity: 0.75;
-    line-height: 1.7;
-    font-size: 0.925rem;
-  }
-  .prose p + p {
-    margin-top: 0.85rem;
-  }
-  .prose code {
-    font-family: var(--font-mono);
-    font-size: 0.85em;
-  }
-  .stack-line {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-  section :global(.section-header) {
-    margin-bottom: 0.75rem;
-  }
-</style>

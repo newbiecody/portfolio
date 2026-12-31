@@ -1,6 +1,5 @@
 <script lang="ts">
   import { base } from "$app/paths";
-  import SectionHeader from "$lib/components/SectionHeader.svelte";
 
   const siteUrl = "https://dansonkang.com";
   const title = "Flatlas — a case study";
@@ -32,9 +31,8 @@
 </svelte:head>
 
 <div class="page">
-  <article class="page-col">
+  <article>
     <header>
-      <a class="backlink" href="{base}/">← danson kang</a>
       <h1>Flatlas</h1>
       <p class="subtitle">
         An interactive map of every Singapore HDB resale transaction since 1990
@@ -54,7 +52,7 @@
     </div>
 
     <section>
-      <SectionHeader text="What it is" level={2} />
+      <h2>What it is</h2>
       <div class="prose">
         <p>
           Singapore publishes every public-housing resale transaction as open
@@ -70,7 +68,7 @@
     </section>
 
     <section>
-      <SectionHeader text="Try it" level={2} />
+      <h2>Try it</h2>
       <div class="embed">
         {#if embedLoaded}
           <iframe
@@ -96,7 +94,7 @@
     </section>
 
     <section>
-      <SectionHeader text="Architecture" level={2} />
+      <h2>Architecture</h2>
       <div class="prose">
         <p>
           The core decision: two channels, one database. Vector tiles are for
@@ -200,7 +198,7 @@
     </section>
 
     <section>
-      <SectionHeader text="Problem 1 — geocoding without lying" level={2} />
+      <h2>Problem 1 — geocoding without lying</h2>
       <div class="prose">
         <p>
           The data has addresses, not coordinates. The obvious move — geocode a
@@ -224,7 +222,7 @@
     </section>
 
     <section>
-      <SectionHeader text="Problem 2 — what should 'real prices' mean?" level={2} />
+      <h2>Problem 2 — what should 'real prices' mean?</h2>
       <div class="prose">
         <p>
           A 1995 flat that sold for $180k did not cost "$180k" in any sense a
@@ -249,7 +247,7 @@
     </section>
 
     <section>
-      <SectionHeader text="Problem 3 — explaining a price, honestly" level={2} />
+      <h2>Problem 3 — explaining a price, honestly</h2>
       <div class="prose">
         <p>
           The "why this price" panel is a hedonic regression: log-price on
@@ -277,9 +275,9 @@
     </section>
 
     <section>
-      <SectionHeader text="Stack" level={2} />
+      <h2>Stack</h2>
       <div class="prose">
-        <p class="stack-line">
+        <p>
           PostGIS · Martin · Go · DuckDB ETL · Python · React · TypeScript ·
           MapLibre GL · Caddy · Docker
         </p>
@@ -294,76 +292,19 @@
 </div>
 
 <style>
-  header h1 {
-    font-family: var(--font-display);
-    font-size: 2.5rem;
-    font-weight: 700;
-    margin-top: 1.25rem;
-  }
-  .backlink {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    text-decoration: none;
-    color: inherit;
-    opacity: 0.55;
-    transition: opacity 0.2s ease;
-  }
-  .backlink:hover {
-    opacity: 1;
-  }
-  .subtitle {
-    margin-top: 0.75rem;
-    opacity: 0.7;
-    line-height: 1.6;
-  }
-  .stats {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1px;
-    background: var(--border);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    overflow: hidden;
-  }
-  .stat {
-    background: var(--bg);
-    padding: 1rem 0.75rem;
-    text-align: center;
-  }
-  .stat-value {
-    font-family: var(--font-display);
-    font-size: 1.5rem;
-    font-weight: 700;
-  }
-  .stat-label {
-    font-family: var(--font-mono);
-    font-size: 0.62rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    opacity: 0.55;
-    margin-top: 0.25rem;
-  }
   .embed {
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    overflow: hidden;
+    border: 1px solid var(--rule);
   }
   .embed iframe {
     display: block;
     width: 100%;
-    height: clamp(30rem, 78vh, 46rem);
+    height: clamp(420px, 78vh, 640px);
     border: 0;
   }
   .embed-poster {
     position: relative;
     display: block;
     width: 100%;
-    padding: 0;
-    border: 0;
-    background: none;
-    cursor: pointer;
   }
   .embed-poster video {
     display: block;
@@ -371,47 +312,14 @@
   }
   .embed-cta {
     position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-family: var(--font-mono);
-    font-size: 0.8rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #fff;
-    background: rgba(18, 18, 18, 0.35);
-    transition: background 0.2s ease;
+    left: 0;
+    bottom: 0;
+    padding: 12px 20px;
+    background: var(--panel);
+    text-decoration: underline 1px rgb(11 40 54 / 0.45);
+    text-underline-offset: 0.28em;
   }
   .embed-poster:hover .embed-cta {
-    background: rgba(18, 18, 18, 0.5);
-  }
-  .prose {
-    opacity: 0.75;
-    line-height: 1.7;
-    font-size: 0.925rem;
-  }
-  .prose p + p {
-    margin-top: 0.85rem;
-  }
-  .prose a {
-    color: var(--accent);
-    text-decoration: none;
-  }
-  .prose a:hover {
-    text-decoration: underline;
-  }
-  .prose code {
-    font-family: var(--font-mono);
-    font-size: 0.85em;
-  }
-  .stack-line {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-  section :global(.section-header) {
-    margin-bottom: 0.75rem;
+    text-decoration-color: currentColor;
   }
 </style>

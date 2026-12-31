@@ -1,6 +1,4 @@
 <script lang="ts">
-  import { base } from "$app/paths";
-  import SectionHeader from "$lib/components/SectionHeader.svelte";
 
   const siteUrl = "https://dansonkang.com";
   const title = "Four checks from Cloudflare's postmortem — a short note";
@@ -28,9 +26,8 @@
 </svelte:head>
 
 <div class="page">
-  <article class="page-col">
+  <article>
     <header>
-      <a class="backlink" href="{base}/">← danson kang</a>
       <h1>Four checks from Cloudflare's postmortem</h1>
       <p class="subtitle">
         A short note on what an AI-infra incident report sent me back to check
@@ -48,7 +45,7 @@
     </div>
 
     <section>
-      <SectionHeader text="The incident, briefly" level={2} />
+      <h2>The incident, briefly</h2>
       <div class="prose">
         <p>
           Cloudflare deployed GLM-5.3 on Workers AI with a context window of
@@ -70,7 +67,7 @@
     </section>
 
     <section>
-      <SectionHeader text="1. A limit set in one place, assumed elsewhere" level={2} />
+      <h2>1. A limit set in one place, assumed elsewhere</h2>
       <div class="prose">
         <p>
           Cloudflare set the window in one layer and expected another layer to
@@ -89,7 +86,7 @@
           it in one place:
         </p>
       </div>
-      <pre class="code">{`import { App } from "aws-cdk-lib";
+      <pre>{`import { App } from "aws-cdk-lib";
 import { Template } from "aws-cdk-lib/assertions";
 import { ApiStack } from "../lib/api-stack";
 
@@ -127,7 +124,7 @@ test("Lambdas behind API Gateway time out first", () => {
     </section>
 
     <section>
-      <SectionHeader text="2. Nothing request-specific in module scope" level={2} />
+      <h2>2. Nothing request-specific in module scope</h2>
       <div class="prose">
         <p>
           This one isn't a root cause from the report. It has the same shape
@@ -137,7 +134,7 @@ test("Lambdas behind API Gateway time out first", () => {
           user.
         </p>
       </div>
-      <pre class="code">{`// before: one key for everyone
+      <pre>{`// before: one key for everyone
 const cache = new Map<string, Profile>();
 
 export const handler = async (event: Event) => {
@@ -166,7 +163,7 @@ export const handler = async (event: Event) => {
     </section>
 
     <section>
-      <SectionHeader text="3. Tests that read the body, not just the status" level={2} />
+      <h2>3. Tests that read the body, not just the status</h2>
       <div class="prose">
         <p>
           Cloudflare's long-context checks validated HTTP status codes and
@@ -174,7 +171,7 @@ export const handler = async (event: Event) => {
           streaming body and no error frames. Nobody checked what the text said. A 200 only means the handler ran.
         </p>
       </div>
-      <pre class="code">{`test("returns the caller's own profile", async () => {
+      <pre>{`test("returns the caller's own profile", async () => {
   const res = await handler(eventFor("user-a"));
 
   expect(res.statusCode).toBe(200);
@@ -198,7 +195,7 @@ test("a second user does not see the first user's data", async () => {
     </section>
 
     <section>
-      <SectionHeader text="4. Job states as one union, not a few flags" level={2} />
+      <h2>4. Job states as one union, not a few flags</h2>
       <div class="prose">
         <p>
           In the report, a rejected request recorded its error in one field,
@@ -212,7 +209,7 @@ test("a second user does not see the first user's data", async () => {
           each reader has to remember to check:
         </p>
       </div>
-      <pre class="code">{`type Job = {
+      <pre>{`type Job = {
   done: boolean;
   failed: boolean;
   result?: string;
@@ -232,7 +229,7 @@ function label(job: Job) {
           a compile error:
         </p>
       </div>
-      <pre class="code">{`type Job =
+      <pre>{`type Job =
   | { status: "queued" }
   | { status: "running"; startedAt: number }
   | { status: "succeeded"; result: string }
@@ -268,7 +265,7 @@ function label(job: Job): string {
     </section>
 
     <section>
-      <SectionHeader text="Why the detail matters" level={2} />
+      <h2>Why the detail matters</h2>
       <div class="prose">
         <p>
           I got all four checks from someone else's incident. Cloudflare named the context window, the pool size, the assumption, the tests that passed and the field that was never read, which is specific enough for someone on a different stack to find the same gaps.
@@ -280,87 +277,3 @@ function label(job: Job): string {
     </section>
   </article>
 </div>
-
-<style>
-  header h1 {
-    font-family: var(--font-display);
-    font-size: 2.5rem;
-    font-weight: 700;
-    margin-top: 1.25rem;
-  }
-  .backlink {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    text-decoration: none;
-    color: inherit;
-    opacity: 0.55;
-    transition: opacity 0.2s ease;
-  }
-  .backlink:hover {
-    opacity: 1;
-  }
-  .subtitle {
-    margin-top: 0.75rem;
-    opacity: 0.7;
-    line-height: 1.6;
-  }
-  .stats {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1px;
-    background: var(--border);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    overflow: hidden;
-  }
-  @media (max-width: 600px) {
-    .stats {
-      grid-template-columns: 1fr;
-    }
-  }
-  .stat {
-    background: var(--bg);
-    padding: 1rem 0.75rem;
-    text-align: center;
-  }
-  .stat-value {
-    font-family: var(--font-display);
-    font-size: 1.5rem;
-    font-weight: 700;
-  }
-  .stat-label {
-    font-family: var(--font-mono);
-    font-size: 0.62rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    opacity: 0.55;
-    margin-top: 0.25rem;
-  }
-  .prose {
-    display: grid;
-    gap: 0.75rem;
-    opacity: 0.75;
-    line-height: 1.7;
-    font-size: 0.925rem;
-  }
-  .prose code {
-    font-family: var(--font-mono);
-    font-size: 0.85em;
-  }
-  .code {
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    line-height: 1.5;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 1rem;
-    overflow-x: auto;
-    opacity: 0.85;
-    tab-size: 2;
-  }
-  section :global(.section-header) {
-    margin-bottom: 0.75rem;
-  }
-</style>
