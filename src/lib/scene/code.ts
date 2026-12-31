@@ -32,7 +32,7 @@ const NUMERALS = [1024, 320] as const;
 export const codeGlsl = /* glsl */ `
 uniform sampler2D uDepth, uLetters, uNumerals;
 uniform mat4 uUnproject;
-uniform vec3 uEye, uInk;
+uniform vec3 uEye, uInk, uHome;
 uniform vec2 uSize, uFocus, uText;
 uniform float uCode, uBig, uRush, uNumeral, uClock, uPixel;
 
@@ -40,6 +40,12 @@ float ch(vec2 p) {
   p = fract(p*vec2(.1031, .1030));
   p+=dot(p, p.yx+33.33);
   return fract((p.x+p.y)*p.x);
+}
+/** Slow, soft unevenness. */
+float drift(vec2 p) {
+  vec2 i = floor(p), f = p-i;
+  f = f*f*(3.-2.*f);
+  return mix(mix(ch(i), ch(i+vec2(1., 0.)), f.x), mix(ch(i+vec2(0., 1.)), ch(i+1.), f.x), f.y);
 }
 /** One letter and its soft glow, for a cell of a grid. */
 vec2 letter(vec2 g, float seed) {
@@ -73,17 +79,12 @@ vec3 decode(vec3 c, vec2 p) {
   float z = texture2D(uDepth, p).r;
   vec2 fromFocus = (p-uFocus)*vec2(aspect, 1.);
 
-  // The block turns real first and the edges of the screen last, letter by letter.
-  float scatter = ch(floor(p*uSize/(uPixel*vec2(9., 13.))));
-  float turn = 1.-min(1., length(fromFocus)/1.25)*.45-scatter*.13;
-  float k = smoothstep(turn-.42, turn, uCode);
-  if(k<=0.)return c;
-
   // Lifted at night, or there is no block to see.
   float l = pow(dot(c, vec3(.3, .59, .11)), 1.-.62*uGlow);
   vec3 w = worldAt(p, z);
   vec2 ink;
-  float light;
+  // Later is how long a thing waits before it turns real: the block first, then what is around it.
+  float light, later;
   if(z<.99999) {
     // Neighbours on the same surface, so edges don't tilt the letters.
     vec2 e = 1./uSize;
@@ -100,10 +101,12 @@ vec3 decode(vec3 c, vec2 p) {
     // Too flat to read: an even shimmer instead of a moire.
     ink = mix(vec2(.13, .10), ink, smoothstep(.10, .38, facing));
     light = .05+1.9*pow(l, 2.6);
+    later = smoothstep(5., 70., distance(w, uHome))*.5+drift(w.xy*.4+w.z*.3)*.5;
   } else {
     vec2 g = p*uSize/(uPixel*mix(13., 30., uBig));
     ink = letter(g, 5.)*rain(floor(g), 5.);
     light = .55;
+    later = .35+drift(p*vec2(aspect, 1.)*2.5)*.5;
   }
   float glow = ink.y*.75;
   float shine = (ink.x*1.15+glow)*light;
@@ -134,9 +137,15 @@ vec3 decode(vec3 c, vec2 p) {
   float quiet = uText.x>0.?smoothstep(uText.x+.1, uText.x-.06, p.x):smoothstep(uText.y+.06, uText.y-.04, p.y);
   shine = min(shine, mix(9., .5, quiet))*(1.-.72*quiet);
   vec3 code = uInk*shine+vec3(1.)*pow(max(shine-.75, 0.), 2.)*.55+uInk*.025;
-  // Code, then the picture in one colour with letters still on it, then the picture.
-  vec3 tinted = uInk*(.05+.8*l*l)*(.65+.9*ink.x);
-  return mix(c, mix(tinted, code, smoothstep(.45, 1., k)), smoothstep(0., .5, k));
+  // How real this spot is, from 0 to 1.
+  float m = clamp((1.-uCode)*1.25-later*.25, 0., 1.);
+  // Letters swell until they join up into the surface they are on...
+  float body = smoothstep(0., 1.-.55*min(1., ink.x*.5+ink.y*1.3), m*1.05);
+  // ...which starts in the colour of the code, then takes its own.
+  vec3 surface = mix(uInk*(.02+.62*l*l), c, smoothstep(.34, .95, m))*body;
+  // What is left of the letters sinks in, already in the surface's colour.
+  vec3 left = mix(code, c*shine*.7, smoothstep(.15, .7, m))*(1.-smoothstep(.5, 1., m));
+  return surface+left*(1.-surface);
 }
 `;
 
@@ -144,8 +153,8 @@ export type Ink = "green" | "blue";
 const INKS: Record<Ink, string> = { green: "#1fff6a", blue: "#5cc4ff" };
 
 /** Seconds: how long the camera pulls back, and when the code starts to turn real. */
-const INTRO = { pull: 3.1, melt: 1.9, end: 3.5 };
-const SWAP = { into: 0.5, hold: 0.12, out: 0.95 };
+const INTRO = { pull: 3.7, melt: 1.7, end: 4.2 };
+const SWAP = { into: 0.6, hold: 0.1, out: 1.3 };
 
 /** Turns the picture into letters and back: once when the scene opens, briefly when it changes. */
 export function createCode(ink: Ink) {
@@ -163,6 +172,8 @@ export function createCode(ink: Ink) {
     /** Right edge of the text if it is beside the scene, else its top edge. Shares of the screen. */
     uText: { value: new THREE.Vector2() },
     uSize: { value: new THREE.Vector2(1, 1) },
+    /** The middle of the block. */
+    uHome: { value: new THREE.Vector3() },
     uEye: { value: new THREE.Vector3() },
     uUnproject: { value: new THREE.Matrix4() },
     uLetters: { value: letters() },
@@ -213,7 +224,8 @@ export function createCode(ink: Ink) {
         intro += dt;
         const pull = clamp(intro / INTRO.pull, 0, 1);
         code.near = 1 - (1 - (1 - pull) ** 3) * smooth(-0.35, 0.35, pull);
-        amount = 1 - smooth(INTRO.melt, INTRO.end, intro);
+        // Even speed: the shader eases each stage itself.
+        amount = 1 - clamp((intro - INTRO.melt) / (INTRO.end - INTRO.melt), 0, 1);
         uniforms.uBig.value = (1 - smooth(0, 2.1, intro)) ** 1.5;
         uniforms.uRush.value = 1 - smooth(0.5, 1.9, intro);
         uniforms.uNumeral.value = smooth(0.25, 0.6, intro) * (1 - smooth(1.5, 2.1, intro));
@@ -229,7 +241,7 @@ export function createCode(ink: Ink) {
         const out = SWAP.into + SWAP.hold;
         amount = Math.max(
           amount,
-          smooth(0, SWAP.into, swap) * (1 - smooth(out, out + SWAP.out, swap)),
+          clamp(swap / SWAP.into, 0, 1) * (1 - clamp((swap - out) / SWAP.out, 0, 1)),
         );
         if (swap > out + SWAP.out) swap = Infinity;
       }

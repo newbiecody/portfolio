@@ -190,7 +190,7 @@ export async function createScene(options: SceneOptions, first: BlockId, time: P
 
     if (p > 0.15) code.skip();
     code.update(dt);
-    const coded = code.uniforms.uCode.value > 0.5;
+    const coded = code.uniforms.uCode.value > 0.34;
     if (coded !== wasCoded) options.onCode((wasCoded = coded));
     moveCamera(p, age);
     if (pointer.active) raycaster.setFromCamera(new THREE.Vector2(pointer.x, pointer.y), camera);
@@ -296,6 +296,7 @@ export async function createScene(options: SceneOptions, first: BlockId, time: P
     );
     camera.updateMatrixWorld();
     if (code.active) {
+      code.uniforms.uHome.value.set(0, block.meta.view[0][4], 0);
       start.set(lookX, lookY, lookZ).project(camera);
       code.uniforms.uFocus.value.set((start.x + 1) / 2, (start.y + 1) / 2);
     }
