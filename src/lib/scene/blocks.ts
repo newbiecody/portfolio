@@ -83,6 +83,7 @@ export interface BlockData {
   /** Warm interiors, seen through the gaps: centre, size, yaw. */
   core: [...centre: Vec3, ...size: Vec3, yaw: number][];
   meta: {
+    id: BlockId;
     /** Scene units per metre. */
     q: number;
     /** Width of one piece. */

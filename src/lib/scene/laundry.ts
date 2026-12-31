@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import type { Act, Now } from "./acts";
 import type { Block, Flat } from "./block";
-import type { BlockId } from "./blocks";
 import { clamp, noise, smooth } from "./math";
 import { project } from "./shaders";
 import { setAttributes, type Stage } from "./stage";
+import { underCloud } from "./weather";
 
 /** One bamboo pole and its washing, drawn from a few numbers per instance. */
 const washing = {
@@ -451,7 +451,7 @@ function laundry(stage: Stage, block: Block, round: boolean): Act {
         const s = slots[i];
         if (
           rain &&
-          Math.hypot(s.mid.x - cloud.x, s.mid.z - cloud.y) < cloud.z
+          underCloud(s.mid, cloud, stage.uniforms.uSun.value)
         ) {
           s.dry = t + 3 + s.turn * 3;
         }
@@ -575,7 +575,7 @@ function glints(stage: Stage, block: Block): Act {
 
 /** Morning: washing goes out where the visitor points. */
 export function createLaundry(stage: Stage, block: Block): Act {
-  const { id } = block.meta as Block["meta"] & { id: BlockId };
+  const { id } = block.meta;
   return id === "duxton"
     ? glints(stage, block)
     : laundry(stage, block, id === "259");

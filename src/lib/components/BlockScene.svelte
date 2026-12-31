@@ -171,11 +171,11 @@
       <p class="which">
         {#if id}<b>{BLOCKS[id].name}</b> <span>{BLOCKS[id].fact}</span>{/if}
       </p>
-      <button class="another" type="button" disabled={busy} onclick={showAnother}>
-        Show another block
-      </button>
-      <div class="when" role="group" aria-label="Time of day in the scene">
+      <div class="row">
+        <button type="button" disabled={busy} onclick={showAnother}>Show another block</button>
         <p>{clock && `Now in Singapore: ${clock}`}</p>
+      </div>
+      <div class="when" role="group" aria-label="Time of day in the scene">
         {#each PERIODS as period (period)}
           <button type="button" aria-pressed={time === period} onclick={() => choose(period)}>
             {period[0].toUpperCase() + period.slice(1)}
@@ -381,8 +381,16 @@
     text-decoration: underline 1px var(--underline);
     text-underline-offset: 0.28em;
   }
-  .another {
-    align-self: flex-start;
+  .row {
+    display: flex;
+    align-items: center;
+    column-gap: 18px;
+  }
+  .row p {
+    margin: 0;
+    color: var(--soft);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
   }
   button:hover {
     text-decoration-color: currentColor;
@@ -395,15 +403,8 @@
     display: flex;
     flex-wrap: wrap;
     column-gap: 18px;
-    margin-top: 4px;
+    margin-top: -8px;
     font-size: 14px;
-  }
-  .when p {
-    width: 100%;
-    min-height: 1.55em;
-    margin: 0;
-    color: var(--soft);
-    font-variant-numeric: tabular-nums;
   }
   .when button {
     min-width: 44px;
@@ -568,9 +569,6 @@
     }
     .when {
       margin-top: -6px;
-    }
-    .when p {
-      margin: 0;
     }
   }
   @media (prefers-reduced-motion: reduce) {

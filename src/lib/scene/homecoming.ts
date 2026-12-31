@@ -30,7 +30,7 @@ interface Plan {
 const PLANS: Record<BlockId, Plan> = {
   "142": {
     storey: 0.49,
-    home: 0.4,
+    home: 0.75,
     round: 0,
     car: [0.44, 0.46],
     shafts: [
@@ -41,13 +41,13 @@ const PLANS: Record<BlockId, Plan> = {
   // The lift core, seen through the gap between the two front cylinders.
   "259": {
     storey: 0.448,
-    home: 0.35,
+    home: 0.6,
     round: 1.05,
     car: [0.4, 0.42],
     shafts: [{ x: -0.06, z: 0.775, yaw: 0.227, bottom: 0.1, top: 11 }],
   },
-  duxton: { storey: 0.2095, home: 0.18, round: 0, car: [0, 0], shafts: [] },
-  rochor: { storey: 0.35, home: 0.3, round: 0, car: [0, 0], shafts: [] },
+  duxton: { storey: 0.2095, home: 0.4, round: 0, car: [0, 0], shafts: [] },
+  rochor: { storey: 0.35, home: 0.55, round: 0, car: [0, 0], shafts: [] },
 };
 
 /** Lengths of corridor light are about this long, and come on one at a time. */
@@ -181,7 +181,7 @@ function createLift(shaft: Shaft) {
 type Lift = ReturnType<typeof createLift>;
 
 export function createHomecoming(stage: Stage, block: Block): Act {
-  const id = (block.meta as typeof block.meta & { id: BlockId }).id;
+  const { id } = block.meta;
   const plan = PLANS[id];
   const { flats } = block;
   const group = new THREE.Group();

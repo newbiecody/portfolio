@@ -95,6 +95,14 @@ void main() {
 };
 
 /** Afternoon: a cloud follows the pointer, and a tap brings a shower. */
+/** The same test as `shade`, for things that react to the shadow. */
+export function underCloud(at: THREE.Vector3, cloud: THREE.Vector4, sun: THREE.Vector3) {
+  const lift = (at.y - CLOUD_Y) / sun.y;
+  return (
+    Math.hypot(at.x - sun.x * lift - cloud.x, (at.z - sun.z * lift - cloud.y) * 0.55) < cloud.z
+  );
+}
+
 export function createWeather(stage: Stage, block: Block): Act {
   const { meta } = block;
   const value = stage.uniforms.uCloud.value;

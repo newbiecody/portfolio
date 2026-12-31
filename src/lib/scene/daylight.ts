@@ -11,6 +11,9 @@ vec3 grade(vec3 c, vec3 w) {
   float l = dot(c, vec3(.3, .59, .11));
   // Golden on what the sun reached, lilac in the shade.
   c = mix(c, c*mix(vec3(.70, .58, .80), vec3(1.04, .70, .48), smoothstep(.03, .75, l)), uDusk);
+  // Sunlit grass and leaves would stay a midday green.
+  float leaf = clamp((c.g-max(c.r, c.b))*6., 0., 1.);
+  c = mix(c, vec3(.78, .60, .30)*dot(c, vec3(.3, .59, .11)), leaf*.5*uDusk);
   // The soft knee flattens the baked sunlight, so morning shadows don't read as moonlight.
   vec3 n = mix(c, vec3(l), .35);
   return mix(c, n/(n+.55)*vec3(.095, .130, .250), uNight);
