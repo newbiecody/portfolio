@@ -9,15 +9,15 @@ const MOST = 10;
 const flockSize = () => FEWEST + Math.floor(Math.random() * (MOST - FEWEST + 1));
 
 /** Size per unit of distance from the camera. Bigger than life, or a bird would be a pixel wide. */
-const SIZE = 0.021;
+const SIZE = 0.0105;
 
 // Scene units and seconds.
 const SLOW = 2.4;
 const FAST = 5.2;
 /** When the pointer is far away. */
 const SPRINT = 9.5;
-const SIGHT = 3.6;
-const ELBOW_ROOM = 1.5;
+const SIGHT = 2.8;
+const ELBOW_ROOM = 0.95;
 
 /** Local axes: x to the right, y up, z forward. aB is signed distance along a wing, then paint. */
 function bird() {
@@ -171,7 +171,7 @@ export function createBirds(stage: Stage, block: Block): Act {
     effort: 0.8,
     lean: 0,
     here: false,
-    offset: new THREE.Vector3().randomDirection().multiplyScalar(1.1),
+    offset: new THREE.Vector3().randomDirection().multiplyScalar(0.8),
   }));
 
   let count = flockSize();
