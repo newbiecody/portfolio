@@ -1,3 +1,6 @@
+import { gradeGlsl } from "./daylight";
+import { shadeGlsl } from "./weather";
+
 // GLSL for the scene. `common` is prepended to every fragment shader.
 // Everything is drawn in linear colour; tone mapping happens once, in post.ts.
 
@@ -23,12 +26,14 @@ float fbm(vec2 p) {
   }
   return s;
 }
+${gradeGlsl}
 vec3 sky(vec3 d) {
   float y = max(d.y, 0.);
   vec3 c = mix(uHor, uMid, smoothstep(0., .22, y));
   c = mix(c, uZen, smoothstep(.12, .75, y));
   float g = max(dot(d, uSun), 0.);
-  return c+vec3(1., .93, .78)*(pow(g, 10.)*.16+pow(g, 220.)*.7);
+  vec3 glow = mix(vec3(1., .93, .78), vec3(1., .52, .22), uDusk)*(1.-uNight);
+  return c+glow*(pow(g, 10.)*.16+pow(g, 220.)*.7);
 }
 vec3 fog(vec3 c, vec3 w) {
   vec3 v = w-cameraPosition;
@@ -36,9 +41,14 @@ vec3 fog(vec3 c, vec3 w) {
   float f = (1.-exp(-pow(d/215., 1.5)))*.92;
   return mix(c, mix(uHor, uMid, .22), f);
 }
+${shadeGlsl}
+/** For anything the sun lights. Things that glow by themselves skip it. */
+vec3 relight(vec3 c, vec3 w) {
+  return grade(c*shade(w), w);
+}
 `;
 
-const project = "gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);";
+export const project = "gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);";
 
 /** Scene units per metre in the carpark. */
 export const LOT_SCALE = 0.4;
@@ -105,8 +115,23 @@ void main() {
   }
   float l = max(dot(normalize(vN), uSun), 0.);
   c*=vec3(.40, .50, .62)+vec3(1.10, 1.02, .86)*l;
-  c = fog(c, vW);
-  gl_FragColor = vec4(mix(c, mix(uHor, uMid, .35), clamp(.26+.60*uFade+.42*smoothstep(-9., -15., vW.x)*uLeft, 0., .93)), 1.);
+  c = fog(relight(c, vW), vW);
+  float left = smoothstep(-9., -15., vW.x)*uLeft;
+  c = mix(c, mix(uHor, uMid, .35), clamp(.26+.60*uFade+.42*left, 0., .93));
+  float late = max(uDusk, uNight);
+  if(late>0.&&vS.y>=-.5) {
+    // Two windows to a bay, each with its own fixed chance of being lit.
+    vec2 cell = vec2(vS.x/(.415*uQ), (vY/uQ-.63)/.49), f = fract(cell), a = max(fwidth(cell), .02);
+    vec2 k = floor(cell);
+    float chance = h2(k+seed+.5);
+    float on = step(chance, .10*uDusk+.24*uNight)*step(0., cell.y);
+    vec2 pane = smoothstep(vec2(.16, .48)-a, vec2(.16, .48)+a, f)*(1.-smoothstep(vec2(.84, .86)-a, vec2(.84, .86)+a, f));
+    vec3 light = h2(k+seed+9.)<.7?vec3(.85, .43, .13):vec3(.36, .52, .72);
+    // Dimmer far off and behind the text, so the main block stays the bright one.
+    light*=.45+.55*h2(k+seed+4.);
+    c = mix(c, light, on*pane.x*pane.y*late*(1.-.78*uFade)*(1.-.80*smoothstep(-6., -12., vW.x)*uLeft)*mix(.62, .80, uNight));
+  }
+  gl_FragColor = vec4(c, 1.);
 }
 `,
 };
@@ -152,59 +177,10 @@ void main() {
     c = a*(vec3(.52, .62, .62)+vec3(1.45, 1.36, 1.10)*l);
     c+=a*vec3(.35, .4, .08)*pow(max(dot(normalize(vW-cameraPosition), uSun), 0.), 3.);
   }
-  gl_FragColor = vec4(fog(c, vW), 1.);
-}
-`,
-};
-
-export const piece = {
-  vertex: /* glsl */ `
-attribute float aF, aT;
-attribute vec3 iHome;
-attribute vec2 iType, iGlow, iTile, iLit;
-attribute vec4 iOff, iRot;
-uniform float uStr, uHalf, uQ;
-varying vec3 vW, vN, vL;
-varying vec2 vU, vV, vG;
-varying float vF, vLit;
-vec3 rot(vec3 p) {
-  float cy = cos(iLit.y), sy = sin(iLit.y);
-  p = vec3(p.x*cy+p.z*sy, p.y, p.z*cy-p.x*sy);
-  vec3 a = iRot.xyz;
-  float c = cos(iRot.w), s = sin(iRot.w);
-  return p*c+cross(a, p)*s+a*dot(a, p)*(1.-c);
-}
-void main() {
-  vL = position/uQ;
-  vec3 c = vec3(0, uHalf, 0), p = rot((position-c)*vec3(1., uStr, 1.)*iOff.w)+c+iHome+iOff.xyz;
-  float sh = aT<.5?1.:aT<1.5?iType.x:iType.y;
-  if(sh<.5)p = vec3(0, -999., 0);
-  vN = rot(normal);
-  vW = p;
-  vV = uv;
-  vU = (uv*.97+.015+iTile)/10.;
-  vF = aF;
-  vLit = iLit.x;
-  vG = iGlow;
-  ${project}
-}
-`,
-  fragment: /* glsl */ `
-uniform sampler2D uMap, uApart;
-varying vec3 vW, vN, vL;
-varying vec2 vU, vV, vG;
-varying float vF, vLit;
-void main() {
-  vec3 c = mix(texture2D(uMap, vU).rgb, texture2D(uApart, vU).rgb, vG.y)*1.42;
-  vec3 n = normalize(vN), v = normalize(cameraPosition-vW);
-  if(vF>.5) {
-    float fr = pow(1.-max(dot(n, v), 0.), 3.);
-    c = mix(c, sky(reflect(-v, n)), .16+.5*fr);
-    c = mix(c, uWarm*1.25, vLit*.96);
-  }
-  float deep = smoothstep(.45, -1.4, vL.z);
-  c+=uWarm*vG.x*deep*.55;
-  gl_FragColor = vec4(fog(c, vW), 1.);
+  vec3 o = fog(relight(c, vW)+c*vec3(1.6, .9, .35)*lamp(vW)*smoothstep(2.4, .3, vW.y), vW);
+  // Keeps the trees behind the text light enough for dark ink at dusk.
+  o = mix(o, mix(uHor, uMid, .35), .42*uDusk*smoothstep(-5., -11., vW.x));
+  gl_FragColor = vec4(o, 1.);
 }
 `,
 };
@@ -231,7 +207,10 @@ void main() {
   if(vW.y<-.02||h2(gl_FragCoord.xy)<uGone)discard;
   vec3 c = texture2D(uMap, vU).rgb*1.42;
   c+=vec3(.27, .28, .29)*uOpen*smoothstep(.10, .0, max(c.r, max(c.g, c.b)));
-  gl_FragColor = vec4(fog(c, vW), 1.);
+  // The void deck's lights: the ground storey of the block.
+  float deck = smoothstep(.62, .42, vW.y/uQ)*(uNight+.3*uDusk);
+  vec3 o = relight(c, vW)+(c*vec3(.62, .44, .22)+vec3(.020, .012, .004))*deck;
+  gl_FragColor = vec4(fog(o, vW), 1.);
 }
 `,
 };
@@ -319,7 +298,8 @@ void main() {
     s+=vec3(.9, 1., .95)*smoothstep(.72, .84, w2)*.13;
     c = mix(c, s, uSea);
   }
-  vec3 o = fog(c, vW);
+  float pool = lamp(vW)*(1.-uSea)*(1.-uLot);
+  vec3 o = fog(relight(c, vW)+(c*vec3(.85, .50, .18)+vec3(.012, .007, .002))*pool, vW);
   o = mix(o, mix(uHor, uMid, .22), smoothstep(80., 230., d));
   gl_FragColor = vec4(o, 1.);
 }
@@ -342,7 +322,7 @@ void main() {
   float n = fbm(vW.xz*1.3), a = smoothstep(0., 1., uK*1.6-.6*fbm(vW.xz*.35));
   vec3 c = uI<.5?vec3(.85, .98, .96):uI<1.5?vec3(.90, .80, .58):mix(vec3(.16, .29, .09), vec3(.30, .42, .15), n)*1.3;
   if(uI<.5)a*=.45+.25*sin(uT*1.2+n*9.);
-  gl_FragColor = vec4(fog(c, vW), a);
+  gl_FragColor = vec4(fog(relight(c, vW), vW), a);
 }
 `,
 };
@@ -380,7 +360,7 @@ void main() {
   vec3 c = b*(vec3(.42, .52, .64)*(.55+.45*n.y)+vec3(1.35, 1.26, 1.06)*l);
   vec3 h = normalize(uSun+v);
   if(vK<1.5)c+=sky(reflect(-v, n))*(vK<.5?.05+.32*fr:.16+.6*fr)+vec3(1., .95, .85)*pow(max(dot(n, h), 0.), 90.)*.9;
-  gl_FragColor = vec4(fog(c, vW), 1.);
+  gl_FragColor = vec4(fog(relight(c, vW), vW), 1.);
 }
 `,
 };
@@ -430,14 +410,30 @@ float cl(vec2 p) {
 void main() {
   vec3 d = normalize(vD);
   vec3 c = sky(d);
+  // The last of the sunset, low on the right, away from the text.
+  c+=vec3(.55, .22, .03)*pow(max(dot(d, vec3(.394, .020, -.919)), 0.), 40.)*uDusk;
+  if(uNight>0.) {
+    vec2 q = vec2(atan(d.x, d.z), d.y)*130., k = floor(q);
+    float r = h2(k);
+    vec2 at = .2+.6*vec2(h2(k+31.), h2(k+57.));
+    float star = step(.993, r)*(1.-smoothstep(.04, .17, length(q-k-at)));
+    c+=vec3(.42, .48, .64)*star*(.30+.70*fract(r*431.))*smoothstep(.04, .14, d.y)*uNight;
+  }
   if(d.y>.005) {
     vec2 p = d.xz/(d.y+.16)*1.55+vec2(4.2, 1.7);
     float n = cl(p), a = smoothstep(.46, .58, n)*smoothstep(.01, .10, d.y), s = cl(p+uSun.xz*.16);
-    vec3 k = mix(vec3(.74, .84, .94), vec3(1.35, 1.33, 1.28), clamp(.62+(n-s)*4.2+.25*smoothstep(.72, .56, n), 0., 1.));
-    c = mix(c, k, a*.94);
+    vec3 dark = mix(mix(vec3(.74, .84, .94), vec3(.50, .36, .66), uDusk), vec3(.016, .023, .046), uNight);
+    vec3 lit = mix(mix(vec3(1.35, 1.33, 1.28), vec3(1.9, .80, .50), uDusk), vec3(.052, .050, .078), uNight);
+    vec3 k = mix(dark, lit, clamp(.62+(n-s)*4.2+.25*smoothstep(.72, .56, n), 0., 1.));
+    c = mix(c, k, a*mix(.94, .7, uNight));
   }
   float an = atan(d.x, d.z)*9., hz = (.010+.016*fbm(vec2(an, 1.))+.006*vn(vec2(an*9., 2.)))*(1.-uSea);
-  if(d.y<hz)c = mix(vec3(.16, .30, .12), mix(uHor, uMid, .22), .62);
+  if(d.y<hz) {
+    c = mix(grade(vec3(.16, .30, .12), vec3(0.)), mix(uHor, uMid, .22), .62);
+    vec2 q = vec2(atan(d.x, d.z)*340., d.y*420.), k = floor(q);
+    float far = step(.91, h2(k))*(1.-smoothstep(.20, .45, length(fract(q)-.5)));
+    c+=vec3(.34, .19, .07)*far*(.25+.75*h2(k+13.))*smoothstep(0., .008, d.y)*uNight;
+  }
   gl_FragColor = vec4(c, 1.);
 }
 `,
@@ -445,10 +441,11 @@ void main() {
 
 export const bright = /* glsl */ `
 uniform sampler2D t;
+uniform float uGlow;
 void main() {
   vec3 c = max(texture2D(t, v).rgb, 0.);
   float l = max(c.r, max(c.g, c.b));
-  gl_FragColor = vec4(min(c, vec3(4.))*smoothstep(1.05, 1.7, l), 1.);
+  gl_FragColor = vec4(min(c, vec3(4.))*smoothstep(1.05-.40*uGlow, 1.7-.45*uGlow, l), 1.);
 }
 `;
 
@@ -465,7 +462,7 @@ void main() {
 
 export const composite = /* glsl */ `
 uniform sampler2D t, a;
-uniform float uT;
+uniform float uT, uGlow;
 float h(vec2 p) {
   return fract(sin(dot(p, vec2(12.9898, 78.233)))*43758.5453);
 }
@@ -474,7 +471,8 @@ void main() {
   float r = dot(q, q);
   vec3 c = max(texture2D(t, v).rgb, 0.)+texture2D(a, v).rgb*.35;
   c*=.93*(1.-r*.2);
-  c = mix(vec3(.20), c, 1.10);
+  // Less contrast at night, or the navy shadows clip to black.
+  c = mix(vec3(.20), c, 1.10-.08*uGlow);
   c = max(c, 0.);
   c = clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14), 0., 1.);
   float l = dot(c, vec3(.3, .59, .11));

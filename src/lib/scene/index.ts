@@ -1,17 +1,24 @@
 import * as THREE from "three";
-import { createBlock, type Flat } from "./block";
+import type { Now, Touch } from "./acts";
+import { createBlock, type Block, type Flat } from "./block";
 import { fetchBlock, type BlockId, type View } from "./blocks";
 import { createCarpark } from "./carpark";
 import { chapterAt, CHAPTER } from "./chapters";
+import { setDaylight } from "./daylight";
+import { createHomecoming } from "./homecoming";
 import { addIsland } from "./island";
+import { createLaundry } from "./laundry";
 import { clamp, mix, smooth } from "./math";
+import { createNightlights } from "./nightlights";
 import { FREE_LOTS, FULL_AT } from "./occupancy";
 import { createPlanter } from "./planting";
 import { createPost } from "./post";
 import { LOT_SCALE } from "./shaders";
 import { addSky } from "./sky";
-import { createStage, disposeTree } from "./stage";
+import { createStage, disposeTree, type Stage } from "./stage";
+import { PERIODS, type Period } from "./time";
 import { STACK_STEP, TOWNS } from "./towns";
+import { createWeather } from "./weather";
 
 export interface SceneOptions {
   canvas: HTMLCanvasElement;
@@ -39,8 +46,16 @@ const CARPARK_VIEW: View = [5.5, 14.2, 27.5, 0.9, 0.2, 1.6];
 const NARROW = 1000;
 const UNDERGROUND = -15;
 const FADE_MS = 420;
+/** A press that moves further than this, in pixels, or lasts longer, is a scroll. */
+const TAP_REACH = 10;
+const TAP_MS = 500;
 
-export async function createScene(options: SceneOptions, first: BlockId) {
+const createActs = (stage: Stage, block: Block) =>
+  [createLaundry, createWeather, createHomecoming, createNightlights].map((create) =>
+    create(stage, block),
+  );
+
+export async function createScene(options: SceneOptions, first: BlockId, time: Period) {
   const { canvas, sections, label, cover } = options;
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const lifetime = new AbortController();
@@ -65,6 +80,7 @@ export async function createScene(options: SceneOptions, first: BlockId) {
   const camera = new THREE.PerspectiveCamera(28, 1, 0.5, 700);
 
   let block = createBlock(stage, plant, assets);
+  let acts = createActs(stage, block);
   world.add(block.group);
 
   // ---------- size ----------
@@ -81,23 +97,50 @@ export async function createScene(options: SceneOptions, first: BlockId) {
   resize();
 
   // ---------- pointer ----------
-  const pointer = { x: 0, y: 0, active: false };
+  const pointer = { x: 0, y: 0, active: false, mouse: false };
   const onPointer = (e: PointerEvent) => {
     pointer.x = (e.clientX / width) * 2 - 1;
     pointer.y = 1 - (e.clientY / height) * 2;
     pointer.active = true;
+    pointer.mouse = e.pointerType === "mouse";
   };
   addEventListener("pointermove", onPointer, { signal });
   addEventListener("pointerdown", onPointer, { signal });
+
+  // Taps act on release, so a finger that starts a scroll on the block does nothing to it.
+  let press: { x: number; y: number; at: number } | null = null;
+  let tapped: THREE.Vector2 | null = null;
+  addEventListener(
+    "pointerdown",
+    (e) => {
+      const control = (e.target as Element).closest?.("a, button, input, nav");
+      press = control || !e.isPrimary ? null : { x: e.clientX, y: e.clientY, at: e.timeStamp };
+    },
+    { signal },
+  );
+  addEventListener("pointercancel", () => (press = null), { signal });
+  addEventListener(
+    "pointerup",
+    (e) => {
+      if (!press) return;
+      const moved = Math.hypot(e.clientX - press.x, e.clientY - press.y);
+      if (moved < TAP_REACH && e.timeStamp - press.at < TAP_MS) {
+        tapped = new THREE.Vector2((e.clientX / width) * 2 - 1, 1 - (e.clientY / height) * 2);
+      }
+      press = null;
+    },
+    { signal },
+  );
   document.addEventListener("pointerleave", () => (pointer.active = false), { signal });
 
   const raycaster = new THREE.Raycaster();
   const facade = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
   const seaLevel = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.5);
-  /** Where the block opens: under the pointer, or wandering when there is none. */
-  const opening = new THREE.Vector3(0, 20, 0);
   const hit = new THREE.Vector3();
   const drift = { x: 0, y: 0 };
+  const touch: Touch = { at: null, flat: null, speed: 0, tap: null, idle: 0 };
+  const lights = new Float32Array(block.flats.length);
+  const mood = Object.fromEntries(PERIODS.map((p) => [p, Number(p === time)])) as Now["mood"];
 
   // ---------- time ----------
   let progress = 0;
@@ -134,19 +177,29 @@ export async function createScene(options: SceneOptions, first: BlockId) {
 
     moveCamera(p, age);
     if (pointer.active) raycaster.setFromCamera(new THREE.Vector2(pointer.x, pointer.y), camera);
-    const touching = updateOpening(t);
     if (onMap > 0.6 && pointer.active) town = nearestTown() ?? town;
 
-    const solid = p < 1.5 ? 1 - apart : rebuilt;
-    const open = movePieces({ p, own, t, dt, age, apart, onMap, solid, touching });
+    // Evening and night last until the four lit pieces hang alone. The later chapters are in daylight.
+    for (const each of PERIODS) {
+      const step = still ? 1 : dt / 1.2;
+      mood[each] += clamp(Number(each === time) - mood[each], -step, step);
+    }
+    const early = 1 - smooth(1.02, 1.5, p);
+    setDaylight(stage, mood.evening * early, mood.night * early);
+
+    const whole = p < 1 ? 1 - smooth(0, 0.12, apart) : 0;
+    updateTouch(whole > 0.99, dt);
+    lights.fill(0);
+    for (const act of acts) act.update({ t, dt, age, still, whole, mood, touch, camera, lights });
+
+    movePieces({ p, own, t, dt, age, apart, onMap });
     runClock(inCarpark, dt);
 
     const { opened, core, lift, gone, sink, shore, lot, lotSink } = state;
     const leaving = p < 1.5;
     opened.value = leaving ? smooth(0.02, 0.2, apart) : 1 - smooth(0.9, 1, rebuilt);
-    const settled = leaving ? 1 - smooth(0.02, 0.3, apart) : smooth(0.93, 1, rebuilt);
-    const flash = p < 1 ? smooth(0, 0.08, apart) * (1 - smooth(0.08, 0.3, apart)) : 0;
-    core.value = clamp(open * 0.5) * settled + flash;
+    // The rooms glow for a moment as the pieces leave.
+    core.value = p < 1 ? smooth(0, 0.08, apart) * (1 - smooth(0.08, 0.3, apart)) : 0;
     lift.value = 6 * (leaving ? smooth(0, 0.9, apart) : 1 - smooth(0.55, 1, rebuilt));
     gone.value = leaving ? smooth(0.35, 0.85, apart) : 1 - smooth(0.5, 0.95, rebuilt);
     sink.value = UNDERGROUND * (p < 2 ? smooth(1.02, 1.7, p) : 1 - smooth(2.12, 2.75, own));
@@ -214,24 +267,44 @@ export async function createScene(options: SceneOptions, first: BlockId) {
     camera.updateMatrixWorld();
   }
 
-  function updateOpening(t: number) {
-    const { meta } = block;
-    facade.constant = -meta.zf;
-    const touching =
-      pointer.active &&
-      !still &&
-      raycaster.ray.intersectPlane(facade, hit) !== null &&
-      hit.y > 0 &&
-      hit.y < block.topAt(hit.x) + 0.6;
-    if (!touching) {
-      hit.set(
-        (Math.sin(t * 0.27) * 0.27 - 0.1) * block.width,
-        (0.4 + 0.18 * Math.sin(t * 0.23 + 1)) * meta.idle,
-        0,
-      );
-    }
-    opening.lerp(hit, still ? 1 : 0.09);
-    return touching;
+  // ---------- touching the block ----------
+  const spot = new THREE.Vector3();
+  const before = new THREE.Vector3();
+
+  function updateTouch(allowed: boolean, dt: number) {
+    const hover = allowed && pointer.active && pointer.mouse ? find(pointer) : null;
+    const was = touch.at;
+    touch.at = hover && spot.copy(hover.at);
+    touch.flat = hover?.flat ?? null;
+    const speed = was && touch.at && dt > 0 ? before.distanceTo(spot) / dt : 0;
+    touch.speed += (speed - touch.speed) * Math.min(1, dt * 8);
+    before.copy(spot);
+    touch.tap = allowed && tapped ? find(tapped) : null;
+    tapped = null;
+    touch.idle = touch.at || touch.tap ? 0 : touch.idle + dt;
+  }
+
+  /** The piece at a screen position, among those facing the camera. */
+  function find(screen: { x: number; y: number }) {
+    raycaster.setFromCamera(new THREE.Vector2(screen.x, screen.y), camera);
+    let flat = -1;
+    let best = Infinity;
+    const at = new THREE.Vector3();
+    block.flats.forEach((f, i) => {
+      const [nx, nz] = [Math.sin(f.yaw), Math.cos(f.yaw)];
+      if (nx * (camera.position.x - f.x) + nz * (camera.position.z - f.z) <= 0) return;
+      facade.normal.set(nx, 0, nz);
+      facade.constant = -(nx * f.x + nz * f.z);
+      if (!raycaster.ray.intersectPlane(facade, hit)) return;
+      const across = Math.abs((hit.x - f.x) * nz - (hit.z - f.z) * nx) / (block.meta.w / 2);
+      const up = Math.abs(hit.y - f.y - f.height / 2) / (f.height / 2);
+      const depth = hit.distanceTo(camera.position);
+      // Up to a piece's edge, plus a little so gaps between them still count.
+      if (across > 1.15 || up > 1.6 || depth >= best) return;
+      [best, flat] = [depth, i];
+      at.copy(hit);
+    });
+    return flat < 0 ? null : { flat, at };
   }
 
   function nearestTown() {
@@ -255,8 +328,6 @@ export async function createScene(options: SceneOptions, first: BlockId) {
     age: number;
     apart: number;
     onMap: number;
-    solid: number;
-    touching: boolean;
   }
 
   /** Offset from home, turn, size and light for one piece. */
@@ -279,11 +350,8 @@ export async function createScene(options: SceneOptions, first: BlockId) {
     const stretch = m.p < 2 ? smooth(1.05, 1.7, m.p) : 1 - smooth(2.15, 2.75, m.own);
     for (const type of types) type.stretch.value = mix(1, type.mapStretch, stretch);
 
-    let open = 0;
     flats.forEach((f, i) => {
-      const s = slide(f, m);
-      open += s;
-      const pose = poseOf(f, i, s, m);
+      const pose = poseOf(f, i, m);
       f.glow += (pose.light - f.glow) * (still ? 1 : Math.min(1, m.dt * 9));
 
       const type = types[f.type];
@@ -297,38 +365,25 @@ export async function createScene(options: SceneOptions, first: BlockId) {
     for (const { offset, spin, glow, light } of types) {
       for (const a of [offset, spin, glow, light]) a.needsUpdate = true;
     }
-    return open;
   }
 
-  /** Spring a piece out of the wall when the opening is near it. */
-  function slide(f: Flat, { dt, solid, touching }: Moment) {
-    const d = Math.hypot((f.x - opening.x) * 0.62, f.y + f.height / 2 - opening.y);
-    const pull = Math.exp((-d * d) / 1.9) * (touching ? 1 : 0.55);
-    const want = pull * solid * solid * (0.5 + 0.65 * f.r[0]);
-    f.speed += ((want - f.push) * 46 - f.speed * 9) * dt;
-    f.push = still ? want : f.push + f.speed * dt;
-    return Math.max(0, f.push);
-  }
-
-  function poseOf(f: Flat, i: number, s: number, m: Moment): Pose {
+  function poseOf(f: Flat, i: number, m: Moment): Pose {
     const { meta, mapScale } = block;
     const { p, own, t, age, apart, onMap } = m;
     const { r } = f;
     const car = carpark.cars[i];
-    const outX = s * Math.sin(f.yaw) * meta.push;
-    const outZ = s * Math.cos(f.yaw) * meta.push;
     // Lights are on for the first few seconds, then go out one by one, except for four.
-    const morning = age > 5 ? 0 : 1 - smooth(0, 0.12, age - 1.1 - r[1] * 2.7);
+    const waking = age > 5 ? 0 : 1 - smooth(0, 0.12, age - 1.1 - r[1] * 2.7);
     const pose: Pose = {
-      x: outX,
+      x: 0,
       y: 0,
-      z: outZ,
+      z: 0,
       yaw: f.yaw,
-      spin: s * 0.24 * (r[1] - 0.5),
+      spin: 0,
       size: 1,
-      glow: s * 0.9,
-      alone: smooth(0.02, 0.45, s),
-      light: f.lit ? 1 : morning,
+      glow: 0,
+      alone: 0,
+      light: f.lit ? 1 : Math.max(lights[i], waking * (mood.morning + mood.afternoon)),
     };
     car.formed = 0;
     if (p <= 0.05 || own >= 2.98) return pose;
@@ -376,14 +431,14 @@ export async function createScene(options: SceneOptions, first: BlockId) {
     // And from the carpark back home.
     if (homing > 0) {
       const hop = Math.sin(homing * Math.PI);
-      pose.x = mix(pose.x, outX, homing);
+      pose.x = mix(pose.x, 0, homing);
       pose.y = mix(pose.y, 0, homing) + hop * (2 + r[4] * 3);
-      pose.z = mix(pose.z, outZ, homing);
+      pose.z = mix(pose.z, 0, homing);
       pose.size = mix(pose.size, 1, homing);
       pose.spin = hop * (r[1] - 0.5) * 2;
       pose.yaw = mix(pose.yaw, f.yaw, homing);
-      pose.alone = 1 - smooth(0.93, 1, homing) * (1 - smooth(0.02, 0.45, s));
-      pose.glow = s * 0.9 * homing + hop * 0.2;
+      pose.alone = 1 - smooth(0.93, 1, homing);
+      pose.glow = hop * 0.2;
     }
 
     // Each piece shrinks away as its car grows, and the other way round afterwards.
@@ -485,8 +540,14 @@ export async function createScene(options: SceneOptions, first: BlockId) {
       world.remove(block.group);
       block.dispose();
       block = createBlock(stage, plant, next);
+      acts = createActs(stage, block);
       world.add(block.group);
       visible = false; // replays the arrival and reports the first frame
+    },
+    /** Change the time of day. */
+    setTime(next: Period) {
+      time = next;
+      touch.idle = 0;
     },
     /** Move the carpark clock by hand. It stops running by itself. */
     setSlot(slot: number) {

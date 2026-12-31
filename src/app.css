@@ -2,7 +2,30 @@
 @tailwind components;
 @tailwind utilities;
 
-/* One fixed palette, a clear tropical morning, so the site has no dark mode. */
+/* Registered so they can ease between day and night. */
+@property --ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #0b2836;
+}
+@property --soft {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #1f4353;
+}
+@property --underline {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgb(11 40 54 / 0.45);
+}
+@property --haze {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgb(233 246 251 / 0.93);
+}
+
+/* One fixed palette, a clear tropical morning, so the site has no dark mode.
+   The home scene's night (.after-dark) is the one exception. */
 :root {
   color-scheme: light;
   --ink: #0b2836;
@@ -10,6 +33,8 @@
   --sky: #cfe9f5;
   --panel: #e6f4fa;
   --rule: rgb(11 40 54 / 0.2);
+  --underline: rgb(11 40 54 / 0.45);
+  --haze: rgb(233 246 251 / 0.93);
   /* Rochor Centre's crimson. Only for the one series a chart is about. */
   --mark: #b3174b;
   --gutter: max(4.5vw, 18px);
@@ -35,8 +60,29 @@ h2 {
   text-wrap: balance;
 }
 
+/* Text and controls that sit on the home scene. */
+.on-sky {
+  color: var(--ink);
+  transition:
+    --ink 0.6s,
+    --soft 0.6s,
+    --underline 0.6s,
+    --haze 0.6s;
+}
+.on-sky.after-dark {
+  --ink: #e6f4fa;
+  --soft: #c3dbe6;
+  --underline: rgb(230 244 250 / 0.5);
+  --haze: rgb(10 26 51 / 0.9);
+}
+@media (prefers-reduced-motion: reduce) {
+  .on-sky {
+    transition: none;
+  }
+}
+
 a {
-  text-decoration: underline 1px rgb(11 40 54 / 0.45);
+  text-decoration: underline 1px var(--underline);
   text-underline-offset: 0.28em;
 }
 a:hover {

@@ -3,8 +3,9 @@ import type { BlockAssets } from "./blocks";
 import { addEstate } from "./estate";
 import { noise } from "./math";
 import type { Planter } from "./planting";
-import { core, ground, piece, standing } from "./shaders";
-import { disposeTree, setAttributes, unpackMesh, type Stage } from "./stage";
+import { piece } from "./piece";
+import { core, ground, standing } from "./shaders";
+import { disposeTree, setAttributes, unpackMesh, type Pane, type Stage } from "./stage";
 import { SLOTS, type Slot } from "./towns";
 
 /** One of the 99 pieces. */
@@ -23,9 +24,6 @@ export interface Flat {
   slot: Slot;
   /** Six fixed random numbers, so each piece moves its own way. */
   r: number[];
-  /** Spring that slides it out, and its speed. */
-  push: number;
-  speed: number;
   /** Window light, 0 to 1. */
   glow: number;
 }
@@ -49,6 +47,31 @@ function texture(image: ImageBitmap) {
   t.anisotropy = 8;
   t.needsUpdate = true;
   return { value: t };
+}
+
+/** One window of the standing block, in scene space. `piece` indexes `flats`, `cell` counts within it. */
+export interface BlockWindow extends Pane {
+  piece: number;
+  cell: number;
+}
+
+/**
+ * The windows' texture, a row per piece. R: extra light and G: put out (both written by
+ * nightlights.ts), B: kind of light (0 warm, 1 cool white, 2 television), A: the light level at
+ * which the window comes on.
+ */
+function windowTexture(windows: BlockWindow[], rows: number) {
+  const columns = windows.reduce((n, w) => Math.max(n, w.cell + 1), 1);
+  const data = new Uint8Array(columns * rows * 4);
+  for (const { piece, cell, home } of windows) {
+    const at = (piece * columns + cell) * 4;
+    const kind = noise(piece * 31 + home, 7);
+    data[at + 2] = kind < 0.7 ? 0 : kind < 0.91 ? 1 : 2;
+    data[at + 3] = 255 * (0.08 + 0.82 * noise(piece * 131 + cell, 8));
+  }
+  const map = new THREE.DataTexture(data, columns, rows);
+  map.needsUpdate = true;
+  return { map, data, columns };
 }
 
 /** One HDB block with its lawn, neighbours and trees. */
@@ -79,16 +102,31 @@ export function createBlock(stage: Stage, plant: Planter, assets: BlockAssets) {
     instance: 0,
     slot: SLOTS[0],
     r: [0, 1, 2, 3, 4, 5].map((s) => noise(i, s)),
-    push: 0,
-    speed: 0,
     glow: 1,
   }));
   [...flats].sort((a, b) => a.r[5] - b.r[5]).forEach((f, i) => (f.slot = SLOTS[i]));
 
+  const windows: BlockWindow[] = [];
   const types = geo.mods.map((mod, type): PieceType => {
     const mine = geo.flats.flatMap((f, i) => (f[4] === type ? [i] : []));
     mine.forEach((f, i) => (flats[f].instance = i));
-    const geometry = unpackMesh(mod, new THREE.InstancedBufferGeometry());
+    const geometry = unpackMesh(mod, new THREE.InstancedBufferGeometry(), meta.q);
+    for (const i of mine) {
+      const { x, y, z, yaw } = flats[i];
+      const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
+      (geometry.userData.windows as Pane[]).forEach((w, cell) =>
+        windows.push({
+          ...w,
+          x: x + w.x * c + w.z * s,
+          y: y + w.y,
+          z: z + w.z * c - w.x * s,
+          nx: w.nx * c + w.nz * s,
+          nz: w.nz * c - w.nx * s,
+          piece: i,
+          cell,
+        }),
+      );
+    }
     geometry.instanceCount = mine.length;
     const instanced = (name: string, size: number, read: (index: number) => number[]) => {
       const a = new THREE.InstancedBufferAttribute(new Float32Array(mine.flatMap(read)), size);
@@ -119,6 +157,9 @@ export function createBlock(stage: Stage, plant: Planter, assets: BlockAssets) {
     );
     return values;
   });
+
+  const glazing = windowTexture(windows, flats.length);
+  stage.uniforms.uWin.value = glazing.map;
 
   stage.add(
     group,
@@ -179,12 +220,15 @@ export function createBlock(stage: Stage, plant: Planter, assets: BlockAssets) {
     group,
     flats,
     types,
+    windows,
+    glazing,
     meta,
     mapScale,
     topAt,
     width: meta.top[meta.top.length - 1][0] - meta.top[0][0],
     dispose() {
       disposeTree(group);
+      glazing.map.dispose();
       for (const map of Object.values(maps)) map.value.dispose();
     },
   };

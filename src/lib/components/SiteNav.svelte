@@ -2,14 +2,17 @@
   import { base } from "$app/paths";
   import { page } from "$app/stores";
 
-  /** `solid` gives the menu a background once page content scrolls under it. */
-  let { solid }: { solid: boolean } = $props();
+  /**
+   * `solid` gives the menu a background once page content scrolls under it.
+   * `night` turns its text pale while it sits on the night scene.
+   */
+  let { solid, night = false }: { solid: boolean; night?: boolean } = $props();
 
   const home = $derived($page.route.id === "/");
   const top = $derived(home ? "" : `${base}/`);
 </script>
 
-<nav class:solid aria-label="Main">
+<nav class:solid class:on-sky={home && !solid} class:after-dark={night && !solid} aria-label="Main">
   <b>
     {#if home}Danson Kang{:else}<a href="{base}/">Danson Kang</a>{/if}
   </b>
