@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { Now, Touch } from "./acts";
+import { createBirds } from "./birds";
 import { createBlock, type Block, type Flat } from "./block";
 import { fetchBlock, type BlockId, type View } from "./blocks";
 import { createCarpark } from "./carpark";
@@ -8,7 +9,6 @@ import { createCode, type Ink } from "./code";
 import { setDaylight } from "./daylight";
 import { createHomecoming } from "./homecoming";
 import { addIsland } from "./island";
-import { createLaundry } from "./laundry";
 import { clamp, mix, smooth } from "./math";
 import { createNightlights } from "./nightlights";
 import { FREE_LOTS, FULL_AT } from "./occupancy";
@@ -54,7 +54,7 @@ const TAP_REACH = 10;
 const TAP_MS = 500;
 
 const createActs = (stage: Stage, block: Block) =>
-  [createLaundry, createWeather, createHomecoming, createNightlights].map((create) =>
+  [createBirds, createWeather, createHomecoming, createNightlights].map((create) =>
     create(stage, block),
   );
 
@@ -145,7 +145,7 @@ export async function createScene(options: SceneOptions, first: BlockId, time: P
   const seaLevel = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.5);
   const hit = new THREE.Vector3();
   const drift = { x: 0, y: 0 };
-  const touch: Touch = { at: null, flat: null, speed: 0, tap: null, idle: 0 };
+  const touch: Touch = { near: null, at: null, flat: null, speed: 0, tap: null, idle: 0 };
   const lights = new Float32Array(block.flats.length);
   const mood = Object.fromEntries(PERIODS.map((p) => [p, Number(p === time)])) as Now["mood"];
 
@@ -305,8 +305,13 @@ export async function createScene(options: SceneOptions, first: BlockId, time: P
   // ---------- touching the block ----------
   const spot = new THREE.Vector3();
   const before = new THREE.Vector3();
+  const near = new THREE.Vector3();
+  const air = new THREE.Plane();
 
   function updateTouch(allowed: boolean, dt: number) {
+    air.setComponents(0, 0, 1, -block.meta.zf - 3);
+    const over = allowed && pointer.active && pointer.mouse;
+    touch.near = over ? raycaster.ray.intersectPlane(air, near) : null;
     const hover = allowed && pointer.active && pointer.mouse ? find(pointer) : null;
     const was = touch.at;
     touch.at = hover && spot.copy(hover.at);

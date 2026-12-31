@@ -58,9 +58,8 @@
 
   const hint = $derived.by(() => {
     if (time === "afternoon") return "Point to bring a cloud over, tap for rain, then scroll.";
+    if (time === "morning") return "Point or tap to call the birds over, then scroll.";
     const toDo = {
-      morning:
-        id === "duxton" ? "catch the sun in its windows" : "hang out the washing",
       evening: "call someone home",
       night: "switch on the lights",
     };
