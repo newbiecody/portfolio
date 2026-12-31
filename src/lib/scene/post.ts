@@ -64,7 +64,29 @@ export function createPost(renderer: THREE.WebGLRenderer, time: Uniform, code: C
       code.uniforms.uSize.value.set(width, height);
       for (const t of [a, b]) t.setSize(Math.max(1, width >> 3), Math.max(1, height >> 3));
     },
+    /** Compile every shader without blocking the page. */
+    async compile(world: THREE.Scene, view: THREE.Camera) {
+      const compile = (materials: THREE.Material[], to: THREE.WebGLRenderTarget | null) => {
+        const all = new THREE.Scene();
+        for (const m of materials) all.add(new THREE.Mesh(quad.geometry, m));
+        renderer.setRenderTarget(to);
+        return renderer.compileAsync(all, camera);
+      };
+      // Shaders differ by what they draw to, so each compiles with its own target set.
+      const finishing = [
+        compile([brightPass, blurPass], a),
+        compile([compositePass, codePass], null),
+      ];
+      renderer.setRenderTarget(main);
+      await Promise.all([...finishing, renderer.compileAsync(world, view)]);
+    },
+    /** Draw once with both endings. The first use of a shader is slow even when it is compiled. */
+    warmUp(world: THREE.Scene, view: THREE.Camera) {
+      this.render(world, view);
+      run(codePass, null);
+    },
     render(world: THREE.Scene, view: THREE.Camera) {
+      main.resolveDepthBuffer = code.active; // only the code reads it
       renderer.setRenderTarget(main);
       renderer.clear();
       renderer.render(world, view);

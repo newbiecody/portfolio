@@ -163,7 +163,7 @@ export async function createScene(options: SceneOptions, first: BlockId, time: P
   let snap = false;
   /** The time of day last asked for. `time` follows once the picture is all code. */
   let wanted = time;
-  const speed = { frames: 0, slow: 0 };
+  const speed = { frames: 0, slow: 0, average: 0, before: Infinity };
   const clock = { slot: FULL_AT, byHand: false, wait: 0, reported: FULL_AT };
 
   function frame(now: number) {
@@ -530,9 +530,11 @@ export async function createScene(options: SceneOptions, first: BlockId, time: P
   function keepUp(elapsed: number) {
     if (++speed.frames <= 40) return;
     speed.slow = speed.slow * 0.95 + (elapsed > 0.026 ? 0.05 : 0);
-    if (speed.slow <= 0.7 || density <= 0.7) return;
+    speed.average += (elapsed - speed.average) * (speed.average ? 0.05 : 1);
+    // If the last step didn't help, the limit is elsewhere, such as a phone's low power mode.
+    if (speed.slow <= 0.7 || density <= 0.7 || speed.average > speed.before * 0.9) return;
     density = Math.max(0.7, density - 0.25);
-    Object.assign(speed, { frames: 0, slow: 0 });
+    Object.assign(speed, { frames: 0, slow: 0, average: 0, before: speed.average });
     resize();
   }
 
@@ -574,6 +576,18 @@ export async function createScene(options: SceneOptions, first: BlockId, time: P
     { signal },
   );
   canvas.addEventListener("webglcontextrestored", () => (lost = false), { signal });
+
+  // Get the slow first-time work done before the opening starts, a little per frame.
+  const nextFrame = () => new Promise(requestAnimationFrame);
+  const compiled = post.compile(world, camera);
+  for (const map of block.maps) {
+    await nextFrame();
+    renderer.initTexture(map);
+  }
+  await compiled;
+  await nextFrame();
+  post.warmUp(world, camera);
+  await nextFrame();
   request = requestAnimationFrame(loop);
 
   return {
@@ -583,11 +597,13 @@ export async function createScene(options: SceneOptions, first: BlockId, time: P
       if (still) options.onHidden();
       else await code.cover();
       if (signal.aborted) return;
-      world.remove(block.group);
-      block.dispose();
+      const old = block;
+      world.remove(old.group);
       block = createBlock(stage, plant, next);
       acts = createActs(stage, block);
       world.add(block.group);
+      await post.compile(world, camera); // before letting go of the old block, to share its shaders
+      old.dispose();
       if (still) visible = false; // reports the first frame
       options.onProgress("");
     },
