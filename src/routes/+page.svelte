@@ -14,6 +14,7 @@
   let more = $state<HTMLElement>();
   /** The menu gets a background once page content scrolls under it. */
   let overPage = $state(false);
+  let night = $state(false);
 
   onMount(() => {
     const onScroll = () => {
@@ -60,9 +61,9 @@
 {/snippet}
 
 <div class="home">
-  <SiteNav solid={overPage} />
+  <SiteNav solid={overPage} {night} />
 
-  <BlockScene cover={more} />
+  <BlockScene cover={more} bind:night />
 
   <div class="more" bind:this={more}>
     <section id="work">
