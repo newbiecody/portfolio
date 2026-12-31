@@ -4,6 +4,7 @@ import { createBlock, type Block, type Flat } from "./block";
 import { fetchBlock, type BlockId, type View } from "./blocks";
 import { createCarpark } from "./carpark";
 import { chapterAt, CHAPTER } from "./chapters";
+import { createCode, type Ink } from "./code";
 import { setDaylight } from "./daylight";
 import { createHomecoming } from "./homecoming";
 import { addIsland } from "./island";
@@ -16,7 +17,7 @@ import { createPost } from "./post";
 import { LOT_SCALE } from "./shaders";
 import { addSky } from "./sky";
 import { createStage, disposeTree, type Stage } from "./stage";
-import { PERIODS, type Period } from "./time";
+import { PERIODS, singaporeClock, type Period } from "./time";
 import { STACK_STEP, TOWNS } from "./towns";
 import { createWeather } from "./weather";
 
@@ -35,6 +36,9 @@ export interface SceneOptions {
   onVisible: () => void;
   /** The canvas has nothing to show for now (swapping blocks, or the GPU went away). */
   onHidden: () => void;
+  /** The picture is turning into code, or back. Text needs to be pale meanwhile. */
+  onCode: (on: boolean) => void;
+  ink: Ink;
   /** The carpark clock moved by itself. */
   onSlot: (slot: number) => void;
 }
@@ -45,7 +49,6 @@ const CARPARK_VIEW: View = [5.5, 14.2, 27.5, 0.9, 0.2, 1.6];
 /** Below this width the text sits under the scene instead of beside it. */
 const NARROW = 1000;
 const UNDERGROUND = -15;
-const FADE_MS = 420;
 /** A press that moves further than this, in pixels, or lasts longer, is a scroll. */
 const TAP_REACH = 10;
 const TAP_MS = 500;
@@ -76,7 +79,8 @@ export async function createScene(options: SceneOptions, first: BlockId, time: P
   addSky(stage, world);
   addIsland(stage, world);
   const carpark = createCarpark(stage, world, plant);
-  const post = createPost(renderer, uniforms.uT);
+  const code = createCode(options.ink);
+  const post = createPost(renderer, uniforms.uT, code);
   const camera = new THREE.PerspectiveCamera(28, 1, 0.5, 700);
 
   let block = createBlock(stage, plant, assets);
@@ -92,6 +96,9 @@ export async function createScene(options: SceneOptions, first: BlockId, time: P
     height = Math.max(2, innerHeight);
     renderer.setPixelRatio(density);
     renderer.setSize(width, height, false);
+    code.uniforms.uPixel.value = density;
+    if (width < NARROW) code.uniforms.uText.value.set(0, 0.5);
+    else code.uniforms.uText.value.set((width * 0.045 + 440) / width, 0);
     post.resize(Math.floor(width * density), Math.floor(height * density));
   }
   resize();
@@ -149,6 +156,12 @@ export async function createScene(options: SceneOptions, first: BlockId, time: P
   let visible = false;
   let lost = false;
   let town = 0;
+  let wasCoded = false;
+  let introduced = false;
+  /** The next frame takes the new time of day at once. */
+  let snap = false;
+  /** The time of day last asked for. `time` follows once the picture is all code. */
+  let wanted = time;
   const speed = { frames: 0, slow: 0 };
   const clock = { slot: FULL_AT, byHand: false, wait: 0, reported: FULL_AT };
 
@@ -175,15 +188,20 @@ export async function createScene(options: SceneOptions, first: BlockId, time: P
     const inCarpark = smooth(2.3, 2.92, p) * (1 - smooth(3.06, 3.5, p));
     const rebuilt = smooth(2.2, 2.95, own);
 
+    if (p > 0.15) code.skip();
+    code.update(dt);
+    const coded = code.uniforms.uCode.value > 0.5;
+    if (coded !== wasCoded) options.onCode((wasCoded = coded));
     moveCamera(p, age);
     if (pointer.active) raycaster.setFromCamera(new THREE.Vector2(pointer.x, pointer.y), camera);
     if (onMap > 0.6 && pointer.active) town = nearestTown() ?? town;
 
     // Evening and night last until the four lit pieces hang alone. The later chapters are in daylight.
     for (const each of PERIODS) {
-      const step = still ? 1 : dt / 1.2;
+      const step = still || snap ? 1 : dt / 1.2;
       mood[each] += clamp(Number(each === time) - mood[each], -step, step);
     }
+    snap = false;
     const early = 1 - smooth(1.02, 1.5, p);
     setDaylight(stage, mood.evening * early, mood.night * early);
 
@@ -214,6 +232,7 @@ export async function createScene(options: SceneOptions, first: BlockId, time: P
   }
 
   // ---------- camera ----------
+  const start = new THREE.Vector3();
   function moveCamera(p: number, age: number) {
     const { meta } = block;
     const viewOf = (chapter: number): View =>
@@ -228,7 +247,7 @@ export async function createScene(options: SceneOptions, first: BlockId, time: P
     const from = Math.min(CHAPTER.carpark, Math.floor(p));
     const k = smooth(0, 1, p - from);
     const [a, b] = [viewOf(from), viewOf(from + 1)];
-    const [x, y, z, lookX, lookY, lookZ] = a.map((v, i) => mix(v, b[i], k));
+    let [x, y, z, lookX, lookY, lookZ] = a.map((v, i) => mix(v, b[i], k));
     const fit = mix(widthOf(from), widthOf(from + 1), k);
     const atCarpark = smooth(2.2, 2.95, p) * (1 - smooth(3.05, 3.8, p));
 
@@ -254,7 +273,18 @@ export async function createScene(options: SceneOptions, first: BlockId, time: P
       y * mix(distance, 1, low) + drift.y * 0.5,
       z * distance * (narrow ? mix(1, 0.9, low) : 1),
     );
+    if (code.near > 0) {
+      // Pull back from one of the four lit homes. Equal steps look like equal speed on a log scale.
+      const home = block.flats.find((f) => f.lit)!;
+      start.set(home.x, home.y + home.height / 2, home.z);
+      const reach = camera.position.distanceTo(start);
+      camera.position.sub(start).multiplyScalar((1.5 / reach) ** code.near).add(start);
+      lookX = mix(lookX, start.x, code.near);
+      lookY = mix(lookY, start.y, code.near);
+      lookZ = mix(lookZ, start.z, code.near);
+    }
     camera.lookAt(lookX, lookY, lookZ);
+    camera.rotateZ(code.near * 0.22);
     // Centre the block in the space beside the text, or above it on narrow screens.
     camera.setViewOffset(
       width,
@@ -265,6 +295,10 @@ export async function createScene(options: SceneOptions, first: BlockId, time: P
       height,
     );
     camera.updateMatrixWorld();
+    if (code.active) {
+      start.set(lookX, lookY, lookZ).project(camera);
+      code.uniforms.uFocus.value.set((start.x + 1) / 2, (start.y + 1) / 2);
+    }
   }
 
   // ---------- touching the block ----------
@@ -509,6 +543,10 @@ export async function createScene(options: SceneOptions, first: BlockId, time: P
     if (!visible) {
       last = now;
       shownAt = now;
+      if (!introduced && !still && scrollY < height * 0.2) {
+        code.open(singaporeClock(new Date()).split(" ")[0]);
+      }
+      introduced = true;
     }
     frame(now);
     if (!visible) {
@@ -534,20 +572,30 @@ export async function createScene(options: SceneOptions, first: BlockId, time: P
     /** Swap in another block, keeping the scroll position. */
     async show(id: BlockId) {
       const next = await fetchBlock(options.assets, id, options.onProgress, signal);
-      options.onHidden();
-      await new Promise((done) => setTimeout(done, still ? 0 : FADE_MS));
+      if (still) options.onHidden();
+      else await code.cover();
       if (signal.aborted) return;
       world.remove(block.group);
       block.dispose();
       block = createBlock(stage, plant, next);
       acts = createActs(stage, block);
       world.add(block.group);
-      visible = false; // replays the arrival and reports the first frame
+      if (still) visible = false; // reports the first frame
+      options.onProgress("");
     },
     /** Change the time of day. */
-    setTime(next: Period) {
-      time = next;
+    async setTime(next: Period) {
+      if (next === wanted) return;
+      wanted = next;
+      if (!still) await code.cover();
+      time = wanted; // it may have been changed again meanwhile
+      snap = true;
       touch.idle = 0;
+    },
+    /** For trying out the opening. */
+    replay(ink: Ink) {
+      code.setInk(ink);
+      code.open(singaporeClock(new Date()).split(" ")[0]);
     },
     /** Move the carpark clock by hand. It stops running by itself. */
     setSlot(slot: number) {
@@ -559,6 +607,7 @@ export async function createScene(options: SceneOptions, first: BlockId, time: P
       block.dispose();
       disposeTree(world);
       post.dispose();
+      code.dispose();
       renderer.dispose();
     },
   };

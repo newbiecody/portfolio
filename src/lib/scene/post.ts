@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { codeGlsl, type Code } from "./code";
 import { nightGlow } from "./daylight";
 import { blur, bright, composite } from "./shaders";
 import type { Uniform } from "./stage";
@@ -12,7 +13,7 @@ void main() {
 `;
 
 /** Draws the scene to a float buffer, then adds a soft bloom, tone mapping and a little grain. */
-export function createPost(renderer: THREE.WebGLRenderer, time: Uniform) {
+export function createPost(renderer: THREE.WebGLRenderer, time: Uniform, code: Code) {
   const target = (samples = 0) =>
     new THREE.WebGLRenderTarget(4, 4, {
       type: THREE.HalfFloatType,
@@ -20,6 +21,7 @@ export function createPost(renderer: THREE.WebGLRenderer, time: Uniform) {
       depthBuffer: samples > 0,
     });
   const main = target(4);
+  main.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
   const [a, b] = [target(), target()];
 
   const pass = (fragment: string, uniforms: Record<string, Uniform<unknown>>) =>
@@ -34,11 +36,17 @@ export function createPost(renderer: THREE.WebGLRenderer, time: Uniform) {
   const direction = { value: new THREE.Vector2() };
   const source: Uniform<THREE.Texture | null> = { value: null };
   const blurPass = pass(blur, { t: source, d: direction });
-  const compositePass = pass(composite, {
+  const finish = {
     t: { value: main.texture },
     a: { value: a.texture },
     uT: time,
     uGlow: nightGlow,
+  };
+  const compositePass = pass(composite(), finish);
+  const codePass = pass(composite(codeGlsl), {
+    ...finish,
+    ...code.uniforms,
+    uDepth: { value: main.depthTexture },
   });
 
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
@@ -53,6 +61,7 @@ export function createPost(renderer: THREE.WebGLRenderer, time: Uniform) {
   return {
     resize(width: number, height: number) {
       main.setSize(width, height);
+      code.uniforms.uSize.value.set(width, height);
       for (const t of [a, b]) t.setSize(Math.max(1, width >> 3), Math.max(1, height >> 3));
     },
     render(world: THREE.Scene, view: THREE.Camera) {
@@ -68,11 +77,19 @@ export function createPost(renderer: THREE.WebGLRenderer, time: Uniform) {
         direction.value.set(0, 1 / b.height);
         run(blurPass, a);
       }
-      run(compositePass, null);
+      if (code.active) {
+        const { uEye, uUnproject } = code.uniforms;
+        uEye.value.copy((view as THREE.PerspectiveCamera).position);
+        uUnproject.value
+          .multiplyMatrices(view.projectionMatrix, view.matrixWorldInverse)
+          .invert();
+      }
+      run(code.active ? codePass : compositePass, null);
     },
     dispose() {
+      main.depthTexture?.dispose();
       for (const t of [main, a, b]) t.dispose();
-      for (const m of [brightPass, blurPass, compositePass]) m.dispose();
+      for (const m of [brightPass, blurPass, compositePass, codePass]) m.dispose();
       quad.geometry.dispose();
     },
   };

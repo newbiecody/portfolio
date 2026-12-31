@@ -25,6 +25,10 @@
   let id = $state<BlockId>();
   let time = $state<Period>();
   let clock = $state("");
+  /** The scene is showing as code, which is dark. Starts that way, so the still doesn’t flash. */
+  let coded = $state(false);
+  // TEMPORARY: for choosing between versions of the code effect.
+  let ink = $state<"green" | "blue">("green");
   let position = $state(0);
   let slot = $state(FULL_AT);
   let visible = $state(false);
@@ -37,7 +41,7 @@
   // The scene turns back to daylight on the way to the map.
   const shown = $derived(position < 1.25 ? time : undefined);
   $effect(() => {
-    night = shown === "night";
+    night = shown === "night" || (coded && position < 1.25);
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (!night || !meta) return;
     const day = meta.content;
@@ -78,6 +82,8 @@
     addEventListener("resize", onScroll);
 
     let gone = false;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    coded = !still && scrollY < innerHeight * 0.2;
     id = pickBlock();
     rememberBlock(id);
     time = pickPeriod();
@@ -102,6 +108,8 @@
               visible = true;
               status = "";
             },
+            onCode: (on) => (coded = on),
+            ink,
             onHidden: () => (visible = false),
             onSlot: (s) => (slot = s),
           },
@@ -115,6 +123,7 @@
       } catch (error) {
         if (gone) return;
         console.error(error);
+        coded = false;
         status = "The 3D scene couldn’t load. The rest of the page still works.";
       }
     }
@@ -150,7 +159,8 @@
       src="{assets}/{id}/still.webp"
       alt=""
       class:evening={shown === "evening"}
-      class:night
+      class:night={shown === "night"}
+      class:coded
     />
   {/if}
   <canvas
@@ -259,6 +269,20 @@
 </main>
 
 <div class="label" bind:this={label} aria-hidden="true"></div>
+<!-- TEMPORARY -->
+<div class="lab">
+  {#each ["green", "blue"] as const as colour (colour)}
+    <button
+      type="button"
+      onclick={() => {
+        ink = colour;
+        scrollTo(0, 0);
+        scene?.replay(colour);
+      }}>Replay, {colour}</button
+    >
+  {/each}
+</div>
+
 <div class="status on-sky" class:after-dark={night} role="status">{status}</div>
 
 <style>
@@ -289,6 +313,9 @@
   }
   img.night {
     filter: brightness(0.24) saturate(1.3) hue-rotate(18deg);
+  }
+  img.coded {
+    filter: grayscale(1) brightness(0.16) sepia(1) hue-rotate(70deg) saturate(3);
   }
   canvas {
     display: block;
@@ -580,5 +607,16 @@
     .backdrop::after {
       transition: none;
     }
+  }
+  .lab {
+    position: fixed;
+    right: 12px;
+    top: 100px;
+    z-index: 9;
+    display: flex;
+    gap: 16px;
+    padding: 0 14px;
+    color: #e6f4fa;
+    background: rgb(0 0 0 / 0.75);
   }
 </style>
