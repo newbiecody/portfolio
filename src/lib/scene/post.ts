@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { nightGlow } from "./daylight";
 import { blur, bright, composite } from "./shaders";
 import type { Uniform } from "./stage";
 
@@ -29,7 +30,7 @@ export function createPost(renderer: THREE.WebGLRenderer, time: Uniform) {
       depthTest: false,
       depthWrite: false,
     });
-  const brightPass = pass(bright, { t: { value: main.texture } });
+  const brightPass = pass(bright, { t: { value: main.texture }, uGlow: nightGlow });
   const direction = { value: new THREE.Vector2() };
   const source: Uniform<THREE.Texture | null> = { value: null };
   const blurPass = pass(blur, { t: source, d: direction });
@@ -37,6 +38,7 @@ export function createPost(renderer: THREE.WebGLRenderer, time: Uniform) {
     t: { value: main.texture },
     a: { value: a.texture },
     uT: time,
+    uGlow: nightGlow,
   });
 
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
