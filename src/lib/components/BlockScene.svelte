@@ -6,10 +6,13 @@
   import { chapterAt, CHAPTER } from "$lib/scene/chapters";
   import { clockLabel, FREE_LOTS, FULL_AT, lotsLabel } from "$lib/scene/occupancy";
   import type { BlockScene } from "$lib/scene";
-  import { pickPeriod, type Period } from "$lib/scene/time";
+  import { PERIODS, pickPeriod, singaporeClock, type Period } from "$lib/scene/time";
 
-  /** `cover` is the page content that scrolls up over the scene. */
-  let { cover }: { cover?: HTMLElement } = $props();
+  /**
+   * `cover` is the page content that scrolls up over the scene.
+   * `night` comes back true while the scene behind the text and menu is dark.
+   */
+  let { cover, night = $bindable(false) }: { cover?: HTMLElement; night?: boolean } = $props();
 
   const assets = `${base}/blocks`;
 
@@ -21,6 +24,7 @@
   // Chosen in the browser, so the prerendered page is the same for everyone.
   let id = $state<BlockId>();
   let time = $state<Period>();
+  let clock = $state("");
   let position = $state(0);
   let slot = $state(FULL_AT);
   let visible = $state(false);
@@ -29,6 +33,40 @@
 
   // The text follows the scroll by itself, so it works even if the 3D scene can't start.
   const near = (chapter: number) => Math.abs(position - chapter) <= 0.3;
+
+  // The scene turns back to daylight on the way to the map.
+  const shown = $derived(position < 1.25 ? time : undefined);
+  $effect(() => {
+    night = shown === "night";
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (!night || !meta) return;
+    const day = meta.content;
+    meta.content = "#0a1a33";
+    return () => (meta.content = day);
+  });
+
+  const SKIES: Record<Period, string> = {
+    morning: "on a bright morning",
+    afternoon: "on a sunny afternoon",
+    evening: "in the evening under a peach sky",
+    night: "at night",
+  };
+
+  const hint = $derived.by(() => {
+    if (time === "afternoon") return "Point to bring a cloud over, tap for rain, then scroll.";
+    const toDo = {
+      morning:
+        id === "duxton" ? "catch the sun in its windows" : "hang out the washing",
+      evening: "call someone home",
+      night: "switch on the lights",
+    };
+    return time && `Tap or point at the block to ${toDo[time]}, then scroll.`;
+  });
+
+  function choose(period: Period) {
+    time = period;
+    scene?.setTime(period);
+  }
 
   onMount(() => {
     const sections = [...main.querySelectorAll<HTMLElement>("section")];
@@ -44,6 +82,9 @@
     rememberBlock(id);
     time = pickPeriod();
     start(id, time);
+    const tick = () => (clock = singaporeClock(new Date()));
+    tick();
+    const ticking = setInterval(tick, 5000);
 
     async function start(first: BlockId, now: Period) {
       try {
@@ -69,6 +110,7 @@
         );
         if (gone) return created.destroy();
         scene = created;
+        created.setTime(time!); // it may have been changed while loading
         busy = false;
       } catch (error) {
         if (gone) return;
@@ -79,6 +121,7 @@
 
     return () => {
       gone = true;
+      clearInterval(ticking);
       scene?.destroy();
       removeEventListener("scroll", onScroll);
       removeEventListener("resize", onScroll);
@@ -101,27 +144,44 @@
   }
 </script>
 
-<div class="backdrop" class:carpark={near(CHAPTER.carpark)}>
+<div class="backdrop on-sky" class:after-dark={night} class:carpark={near(CHAPTER.carpark)}>
   {#if id}
-    <img src="{assets}/{id}/still.webp" alt="" />
+    <img
+      src="{assets}/{id}/still.webp"
+      alt=""
+      class:evening={shown === "evening"}
+      class:night
+    />
   {/if}
   <canvas
     bind:this={canvas}
     class:visible
-    aria-label="{id ? BLOCKS[id].name : 'A block'}, Singapore public housing, on a bright morning with lawn and trees around it"
+    aria-label="{id ? BLOCKS[id].name : 'A block'}, Singapore public housing, {shown
+      ? SKIES[shown]
+      : 'in daylight'}, with lawn and trees around it"
   ></canvas>
 </div>
 
-<main bind:this={main}>
+<main bind:this={main} class="on-sky" class:after-dark={night}>
   <section>
     <div class="text" class:off={!near(CHAPTER.block)}>
       <h1>I ship things, measure them, and delete what doesn’t work.</h1>
       <p>Full-stack engineer in Singapore, currently at Vistra.</p>
-      <p class="hint">Tap or point at the block to open it, then scroll.</p>
+      <p class="hint">{hint}</p>
       <p class="which">
-        {#if id}<b>{BLOCKS[id].name}</b> {BLOCKS[id].fact}{/if}
+        {#if id}<b>{BLOCKS[id].name}</b> <span>{BLOCKS[id].fact}</span>{/if}
       </p>
-      <button type="button" disabled={busy} onclick={showAnother}>Show another block</button>
+      <button class="another" type="button" disabled={busy} onclick={showAnother}>
+        Show another block
+      </button>
+      <div class="when" role="group" aria-label="Time of day in the scene">
+        <p>{clock && `Now in Singapore: ${clock}`}</p>
+        {#each PERIODS as period (period)}
+          <button type="button" aria-pressed={time === period} onclick={() => choose(period)}>
+            {period[0].toUpperCase() + period.slice(1)}
+          </button>
+        {/each}
+      </div>
     </div>
   </section>
 
@@ -199,9 +259,16 @@
 </main>
 
 <div class="label" bind:this={label} aria-hidden="true"></div>
-<div class="status" role="status">{status}</div>
+<div class="status on-sky" class:after-dark={night} role="status">{status}</div>
 
 <style>
+  .backdrop {
+    background: var(--sky);
+    transition: background-color 0.6s;
+  }
+  .backdrop.after-dark {
+    background: #0a1a33;
+  }
   .backdrop,
   .backdrop::after,
   img,
@@ -214,6 +281,14 @@
   img {
     object-fit: cover;
     object-position: 72% 50%;
+    transition: filter 0.6s;
+  }
+  /* The still is a morning picture. Tint it so there is no bright flash while the scene loads. */
+  img.evening {
+    filter: sepia(0.3) saturate(1.2) brightness(0.92) hue-rotate(-12deg);
+  }
+  img.night {
+    filter: brightness(0.24) saturate(1.3) hue-rotate(18deg);
   }
   canvas {
     display: block;
@@ -301,11 +376,13 @@
     font-weight: 600;
   }
   button {
-    align-self: flex-start;
     min-height: 44px;
     font-size: 14px;
-    text-decoration: underline 1px rgb(11 40 54 / 0.45);
+    text-decoration: underline 1px var(--underline);
     text-underline-offset: 0.28em;
+  }
+  .another {
+    align-self: flex-start;
   }
   button:hover {
     text-decoration-color: currentColor;
@@ -313,6 +390,52 @@
   button:disabled {
     opacity: 0.6;
     cursor: default;
+  }
+  .when {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 18px;
+    margin-top: 4px;
+    font-size: 14px;
+  }
+  .when p {
+    width: 100%;
+    min-height: 1.55em;
+    margin: 0;
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+  }
+  .when button {
+    min-width: 44px;
+    text-align: left;
+    text-decoration-color: transparent;
+  }
+  .when button:hover {
+    text-decoration-color: var(--underline);
+  }
+  /* A stroke thickens the word without changing its width, so the row never shifts. */
+  .when button[aria-pressed="true"] {
+    -webkit-text-stroke: 0.4px currentColor;
+    text-decoration: underline 2px currentColor;
+  }
+  /* The first chapter holds the most, so it sits higher to stay clear of the trees. */
+  section:first-child .text {
+    padding-block: 72px max(44px, min(27vh, calc(100vh - 560px)));
+  }
+  section:first-child .text > p {
+    margin-top: 14px;
+  }
+  section:first-child .hint {
+    margin-top: 20px;
+  }
+  section:first-child .which {
+    margin-top: 8px;
+  }
+  /* A soft halo, for where the row meets the tree tops. */
+  .when {
+    text-shadow:
+      0 0 6px var(--haze),
+      0 0 12px var(--haze);
   }
   .reading {
     display: flex;
@@ -393,7 +516,7 @@
       position: absolute;
       inset: 46% calc(-1 * var(--gutter)) 0;
       z-index: -1;
-      background: linear-gradient(transparent, rgb(233 246 251 / 0.93) 34%);
+      background: linear-gradient(transparent, var(--haze) 34%);
     }
     .tall .text::before {
       top: 41%;
@@ -412,15 +535,50 @@
     .hint {
       margin-top: 16px;
     }
+    section:first-child .hint {
+      margin-top: 16px;
+    }
     .status {
-      top: 64px;
+      top: 120px;
       bottom: auto;
+    }
+    section:first-child .text {
+      padding-bottom: 20px;
+    }
+  }
+  /* Short phones: tighten the first chapter so it stays below the block. */
+  @media (max-width: 999px) and (max-height: 740px) {
+    section:first-child .text {
+      padding-bottom: 4px;
+    }
+    h1 {
+      font-size: 27px;
+    }
+    section:first-child .text > p,
+    section:first-child .hint {
+      margin-top: 6px;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    .which {
+      min-height: 0;
+    }
+    .which span {
+      display: none;
+    }
+    .when {
+      margin-top: -6px;
+    }
+    .when p {
+      margin: 0;
     }
   }
   @media (prefers-reduced-motion: reduce) {
     .text,
     .text.off,
+    img,
     canvas,
+    .backdrop,
     .backdrop::after {
       transition: none;
     }
