@@ -6,6 +6,7 @@
   import { chapterAt, CHAPTER } from "$lib/scene/chapters";
   import { clockLabel, FREE_LOTS, FULL_AT, lotsLabel } from "$lib/scene/occupancy";
   import type { BlockScene } from "$lib/scene";
+  import { pickPeriod, type Period } from "$lib/scene/time";
 
   /** `cover` is the page content that scrolls up over the scene. */
   let { cover }: { cover?: HTMLElement } = $props();
@@ -19,6 +20,7 @@
 
   // Chosen in the browser, so the prerendered page is the same for everyone.
   let id = $state<BlockId>();
+  let time = $state<Period>();
   let position = $state(0);
   let slot = $state(FULL_AT);
   let visible = $state(false);
@@ -40,9 +42,10 @@
     let gone = false;
     id = pickBlock();
     rememberBlock(id);
-    start(id);
+    time = pickPeriod();
+    start(id, time);
 
-    async function start(first: BlockId) {
+    async function start(first: BlockId, now: Period) {
       try {
         // three.js is only needed here, so it stays out of every other page.
         const { createScene } = await import("$lib/scene");
@@ -62,6 +65,7 @@
             onSlot: (s) => (slot = s),
           },
           first,
+          now,
         );
         if (gone) return created.destroy();
         scene = created;

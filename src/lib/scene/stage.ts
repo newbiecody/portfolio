@@ -22,6 +22,10 @@ export function createStage() {
     /** Block scale relative to Block 142, which the procedural facades were drawn for. */
     uQ: { value: 1 },
     uCity: { value: 0 },
+    uDusk: { value: 0 },
+    uNight: { value: 0 },
+    /** The afternoon cloud. weather.ts decides what the four numbers mean. */
+    uCloud: { value: new THREE.Vector4() },
   };
   /** 0 to 1 unless noted. */
   const state = {

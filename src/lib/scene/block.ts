@@ -3,7 +3,8 @@ import type { BlockAssets } from "./blocks";
 import { addEstate } from "./estate";
 import { noise } from "./math";
 import type { Planter } from "./planting";
-import { core, ground, piece, standing } from "./shaders";
+import { piece } from "./piece";
+import { core, ground, standing } from "./shaders";
 import { disposeTree, setAttributes, unpackMesh, type Stage } from "./stage";
 import { SLOTS, type Slot } from "./towns";
 
@@ -23,9 +24,6 @@ export interface Flat {
   slot: Slot;
   /** Six fixed random numbers, so each piece moves its own way. */
   r: number[];
-  /** Spring that slides it out, and its speed. */
-  push: number;
-  speed: number;
   /** Window light, 0 to 1. */
   glow: number;
 }
@@ -79,8 +77,6 @@ export function createBlock(stage: Stage, plant: Planter, assets: BlockAssets) {
     instance: 0,
     slot: SLOTS[0],
     r: [0, 1, 2, 3, 4, 5].map((s) => noise(i, s)),
-    push: 0,
-    speed: 0,
     glow: 1,
   }));
   [...flats].sort((a, b) => a.r[5] - b.r[5]).forEach((f, i) => (f.slot = SLOTS[i]));

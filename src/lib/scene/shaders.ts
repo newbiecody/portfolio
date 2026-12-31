@@ -1,3 +1,6 @@
+import { gradeGlsl } from "./daylight";
+import { shadeGlsl } from "./weather";
+
 // GLSL for the scene. `common` is prepended to every fragment shader.
 // Everything is drawn in linear colour; tone mapping happens once, in post.ts.
 
@@ -36,9 +39,15 @@ vec3 fog(vec3 c, vec3 w) {
   float f = (1.-exp(-pow(d/215., 1.5)))*.92;
   return mix(c, mix(uHor, uMid, .22), f);
 }
+${shadeGlsl}
+${gradeGlsl}
+/** For anything the sun lights. Things that glow by themselves skip it. */
+vec3 relight(vec3 c, vec3 w) {
+  return grade(c*shade(w), w);
+}
 `;
 
-const project = "gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);";
+export const project = "gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);";
 
 /** Scene units per metre in the carpark. */
 export const LOT_SCALE = 0.4;
@@ -105,7 +114,7 @@ void main() {
   }
   float l = max(dot(normalize(vN), uSun), 0.);
   c*=vec3(.40, .50, .62)+vec3(1.10, 1.02, .86)*l;
-  c = fog(c, vW);
+  c = fog(relight(c, vW), vW);
   gl_FragColor = vec4(mix(c, mix(uHor, uMid, .35), clamp(.26+.60*uFade+.42*smoothstep(-9., -15., vW.x)*uLeft, 0., .93)), 1.);
 }
 `,
@@ -152,59 +161,7 @@ void main() {
     c = a*(vec3(.52, .62, .62)+vec3(1.45, 1.36, 1.10)*l);
     c+=a*vec3(.35, .4, .08)*pow(max(dot(normalize(vW-cameraPosition), uSun), 0.), 3.);
   }
-  gl_FragColor = vec4(fog(c, vW), 1.);
-}
-`,
-};
-
-export const piece = {
-  vertex: /* glsl */ `
-attribute float aF, aT;
-attribute vec3 iHome;
-attribute vec2 iType, iGlow, iTile, iLit;
-attribute vec4 iOff, iRot;
-uniform float uStr, uHalf, uQ;
-varying vec3 vW, vN, vL;
-varying vec2 vU, vV, vG;
-varying float vF, vLit;
-vec3 rot(vec3 p) {
-  float cy = cos(iLit.y), sy = sin(iLit.y);
-  p = vec3(p.x*cy+p.z*sy, p.y, p.z*cy-p.x*sy);
-  vec3 a = iRot.xyz;
-  float c = cos(iRot.w), s = sin(iRot.w);
-  return p*c+cross(a, p)*s+a*dot(a, p)*(1.-c);
-}
-void main() {
-  vL = position/uQ;
-  vec3 c = vec3(0, uHalf, 0), p = rot((position-c)*vec3(1., uStr, 1.)*iOff.w)+c+iHome+iOff.xyz;
-  float sh = aT<.5?1.:aT<1.5?iType.x:iType.y;
-  if(sh<.5)p = vec3(0, -999., 0);
-  vN = rot(normal);
-  vW = p;
-  vV = uv;
-  vU = (uv*.97+.015+iTile)/10.;
-  vF = aF;
-  vLit = iLit.x;
-  vG = iGlow;
-  ${project}
-}
-`,
-  fragment: /* glsl */ `
-uniform sampler2D uMap, uApart;
-varying vec3 vW, vN, vL;
-varying vec2 vU, vV, vG;
-varying float vF, vLit;
-void main() {
-  vec3 c = mix(texture2D(uMap, vU).rgb, texture2D(uApart, vU).rgb, vG.y)*1.42;
-  vec3 n = normalize(vN), v = normalize(cameraPosition-vW);
-  if(vF>.5) {
-    float fr = pow(1.-max(dot(n, v), 0.), 3.);
-    c = mix(c, sky(reflect(-v, n)), .16+.5*fr);
-    c = mix(c, uWarm*1.25, vLit*.96);
-  }
-  float deep = smoothstep(.45, -1.4, vL.z);
-  c+=uWarm*vG.x*deep*.55;
-  gl_FragColor = vec4(fog(c, vW), 1.);
+  gl_FragColor = vec4(fog(relight(c, vW), vW), 1.);
 }
 `,
 };
@@ -231,7 +188,7 @@ void main() {
   if(vW.y<-.02||h2(gl_FragCoord.xy)<uGone)discard;
   vec3 c = texture2D(uMap, vU).rgb*1.42;
   c+=vec3(.27, .28, .29)*uOpen*smoothstep(.10, .0, max(c.r, max(c.g, c.b)));
-  gl_FragColor = vec4(fog(c, vW), 1.);
+  gl_FragColor = vec4(fog(relight(c, vW), vW), 1.);
 }
 `,
 };
@@ -319,7 +276,7 @@ void main() {
     s+=vec3(.9, 1., .95)*smoothstep(.72, .84, w2)*.13;
     c = mix(c, s, uSea);
   }
-  vec3 o = fog(c, vW);
+  vec3 o = fog(relight(c, vW), vW);
   o = mix(o, mix(uHor, uMid, .22), smoothstep(80., 230., d));
   gl_FragColor = vec4(o, 1.);
 }
@@ -342,7 +299,7 @@ void main() {
   float n = fbm(vW.xz*1.3), a = smoothstep(0., 1., uK*1.6-.6*fbm(vW.xz*.35));
   vec3 c = uI<.5?vec3(.85, .98, .96):uI<1.5?vec3(.90, .80, .58):mix(vec3(.16, .29, .09), vec3(.30, .42, .15), n)*1.3;
   if(uI<.5)a*=.45+.25*sin(uT*1.2+n*9.);
-  gl_FragColor = vec4(fog(c, vW), a);
+  gl_FragColor = vec4(fog(relight(c, vW), vW), a);
 }
 `,
 };
@@ -380,7 +337,7 @@ void main() {
   vec3 c = b*(vec3(.42, .52, .64)*(.55+.45*n.y)+vec3(1.35, 1.26, 1.06)*l);
   vec3 h = normalize(uSun+v);
   if(vK<1.5)c+=sky(reflect(-v, n))*(vK<.5?.05+.32*fr:.16+.6*fr)+vec3(1., .95, .85)*pow(max(dot(n, h), 0.), 90.)*.9;
-  gl_FragColor = vec4(fog(c, vW), 1.);
+  gl_FragColor = vec4(fog(relight(c, vW), vW), 1.);
 }
 `,
 };
