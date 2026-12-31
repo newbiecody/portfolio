@@ -3,6 +3,8 @@ import type { Period } from "./time";
 
 /** What the visitor is doing to the block. Quiet (all null) once the pieces start to fly apart. */
 export interface Touch {
+  /** Where the mouse points in the air just in front of the block, on or beside it. Or null. */
+  near: THREE.Vector3 | null;
   /** Mouse position on the block's front, or null. Always null on touch screens. */
   at: THREE.Vector3 | null;
   /** The piece under `at`, as an index into `block.flats`. */

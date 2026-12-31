@@ -460,9 +460,11 @@ void main() {
 }
 `;
 
-export const composite = /* glsl */ `
+/** `decode` is where code.ts turns the finished picture into letters. */
+export const composite = (decode = "") => /* glsl */ `
 uniform sampler2D t, a;
 uniform float uT, uGlow;
+${decode}
 float h(vec2 p) {
   return fract(sin(dot(p, vec2(12.9898, 78.233)))*43758.5453);
 }
@@ -478,6 +480,7 @@ void main() {
   float l = dot(c, vec3(.3, .59, .11));
   c = mix(vec3(l), c, 1.15);
   c = pow(max(c, 0.), vec3(1./2.2));
+  ${decode && "c = decode(c, v);"}
   c+=(h(gl_FragCoord.xy+fract(uT)*91.)-.5)*.012;
   gl_FragColor = vec4(c, 1.);
 }

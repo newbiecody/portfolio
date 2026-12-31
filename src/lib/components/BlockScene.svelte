@@ -12,8 +12,9 @@
    * `cover` is the page content that scrolls up over the scene.
    * `night` comes back true while the scene behind the text and menu is dark.
    */
-  let { cover, night = $bindable(false) }: { cover?: HTMLElement; night?: boolean } = $props();
+  let { cover, night = $bindable(true) }: { cover?: HTMLElement; night?: boolean } = $props();
 
+  const OPENED_KEY = "opened";
   const assets = `${base}/blocks`;
 
   let main: HTMLElement;
@@ -25,6 +26,8 @@
   let id = $state<BlockId>();
   let time = $state<Period>();
   let clock = $state("");
+  /** The scene is showing as code, which is dark. The prerendered page starts that way too. */
+  let coded = $state(true);
   let position = $state(0);
   let slot = $state(FULL_AT);
   let visible = $state(false);
@@ -37,7 +40,7 @@
   // The scene turns back to daylight on the way to the map.
   const shown = $derived(position < 1.25 ? time : undefined);
   $effect(() => {
-    night = shown === "night";
+    night = shown === "night" || (coded && position < 1.25);
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (!night || !meta) return;
     const day = meta.content;
@@ -54,14 +57,24 @@
 
   const hint = $derived.by(() => {
     if (time === "afternoon") return "Point to bring a cloud over, tap for rain, then scroll.";
+    if (time === "morning") return "Point or tap to call the birds over, then scroll.";
     const toDo = {
-      morning:
-        id === "duxton" ? "catch the sun in its windows" : "hang out the washing",
       evening: "call someone home",
       night: "switch on the lights",
     };
     return time && `Tap or point at the block to ${toDo[time]}, then scroll.`;
   });
+
+  /** The long opening plays once per tab. */
+  function isFirstVisit() {
+    try {
+      const first = !sessionStorage.getItem(OPENED_KEY);
+      sessionStorage.setItem(OPENED_KEY, "1");
+      return first;
+    } catch {
+      return true; // storage can be blocked
+    }
+  }
 
   function choose(period: Period) {
     time = period;
@@ -78,6 +91,9 @@
     addEventListener("resize", onScroll);
 
     let gone = false;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    coded = !still && scrollY < innerHeight * 0.2;
+    document.documentElement.classList.add("ready");
     id = pickBlock();
     rememberBlock(id);
     time = pickPeriod();
@@ -102,6 +118,8 @@
               visible = true;
               status = "";
             },
+            onCode: (on) => (coded = on),
+            firstVisit: isFirstVisit(),
             onHidden: () => (visible = false),
             onSlot: (s) => (slot = s),
           },
@@ -115,6 +133,7 @@
       } catch (error) {
         if (gone) return;
         console.error(error);
+        coded = false;
         status = "The 3D scene couldn’t load. The rest of the page still works.";
       }
     }
@@ -144,13 +163,14 @@
   }
 </script>
 
-<div class="backdrop on-sky" class:after-dark={night} class:carpark={near(CHAPTER.carpark)}>
+<div class="backdrop on-sky" class:after-dark={night} class:coded={coded && night} class:carpark={near(CHAPTER.carpark)}>
   {#if id}
     <img
       src="{assets}/{id}/still.webp"
       alt=""
       class:evening={shown === "evening"}
-      class:night
+      class:night={shown === "night"}
+      class:coded
     />
   {/if}
   <canvas
@@ -269,6 +289,15 @@
   .backdrop.after-dark {
     background: #0a1a33;
   }
+  .backdrop.coded {
+    background: #010803;
+  }
+  /* Reduced motion skips the code, so the prerendered page must not start dark. */
+  @media (prefers-reduced-motion: reduce) {
+    :global(html:not(.ready)) .backdrop {
+      background: var(--sky);
+    }
+  }
   .backdrop,
   .backdrop::after,
   img,
@@ -289,6 +318,9 @@
   }
   img.night {
     filter: brightness(0.24) saturate(1.3) hue-rotate(18deg);
+  }
+  img.coded {
+    filter: grayscale(1) brightness(0.16) sepia(1) hue-rotate(70deg) saturate(3);
   }
   canvas {
     display: block;

@@ -79,6 +79,13 @@ h2 {
   .on-sky {
     transition: none;
   }
+  /* Before the scripts run. The scene opens dark, but not with reduced motion. */
+  html:not(.ready) .on-sky.after-dark {
+    --ink: #0b2836;
+    --soft: #1f4353;
+    --underline: rgb(11 40 54 / 0.45);
+    --haze: rgb(233 246 251 / 0.93);
+  }
 }
 
 a {
