@@ -2,6 +2,7 @@
   import "../app.css";
   import { faSun, faMoon } from "@fortawesome/free-solid-svg-icons";
   import Button from "$lib/components/buttons/Button.svelte";
+  import { page } from "$app/stores";
   import { isDarkMode } from "../state.svelte";
 
   function toggleColorMode() {
@@ -10,13 +11,16 @@
   }
 </script>
 
-<div class="theme-toggle">
-  {#if $isDarkMode}
-    <Button icon={faMoon} buttonAction={toggleColorMode} />
-  {:else}
-    <Button icon={faSun} buttonAction={toggleColorMode} />
-  {/if}
-</div>
+<!-- The home page is always a bright morning. -->
+{#if $page.route.id !== "/"}
+  <div class="theme-toggle">
+    {#if $isDarkMode}
+      <Button icon={faMoon} buttonAction={toggleColorMode} />
+    {:else}
+      <Button icon={faSun} buttonAction={toggleColorMode} />
+    {/if}
+  </div>
+{/if}
 
 <slot />
 

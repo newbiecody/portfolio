@@ -24,3 +24,7 @@ vite.config.ts.timestamp-*
 
 # Claude
 .claude
+
+# Block model renders
+/tools/block-models/out
+__pycache__
