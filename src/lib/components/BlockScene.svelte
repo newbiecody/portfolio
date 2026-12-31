@@ -209,8 +209,8 @@
     <div class="text" class:off={!near(CHAPTER.tour)}>
       <h2 class="big">4 of 99</h2>
       <p>
-        I offered a guided tour of my housing map on 99 visits. Only 4 took it, so I stopped
-        offering it.
+        I offered a guided tour of my housing map on 99 visits. It was taken on only 4, so I
+        stopped offering it.
       </p>
       <Links items={[{ text: "Read what I learned", href: "/flatlas-tour" }]} />
     </div>
@@ -220,8 +220,8 @@
     <div class="text" class:off={!near(CHAPTER.map)}>
       <h2>Flatlas</h2>
       <p>
-        My map of about a million HDB resales since 1990. Taller stacks mean more flats sold in that
-        town over the past year.
+        My map of about a million resales of Singapore public housing (HDB) flats since 1990. Taller
+        stacks mean more flats sold in that town over the past year.
       </p>
       <p class="hint">Tap or point at a town to see its number.</p>
       <Links
@@ -237,7 +237,7 @@
     <div class="text" class:off={!near(CHAPTER.carpark)}>
       <h2>Will there be space when you get there?</h2>
       <p>
-        My Telegram bot predicts that for Singapore carparks, 15 to 60 minutes ahead. This one on
+        My Telegram bot predicts this for Singapore carparks, 15 to 60 minutes ahead. This one on
         Bedok Reservoir Road has 99 lots. At 12.30 pm on 17 November, every one was taken.
       </p>
       <p class="reading">

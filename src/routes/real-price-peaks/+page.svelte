@@ -146,7 +146,7 @@ GROUP BY town HAVING count(*) = 4 AND min(c) >= 100;`;
       <h2>The question</h2>
       <div class="prose">
         <p>
-          Flatlas has a time slider and a nominal / real toggle. Real prices
+          Flatlas can show prices in nominal or real terms. Real prices
           make a sharper claim than nominal ones: in constant dollars, did a
           town ever climb past where it stood in the late 1990s? I wanted to
           answer that with a query I could read end to end, and to be clear

@@ -22,7 +22,7 @@ export const jobs: Entry[] = [
   {
     name: "DCS Card Center",
     meta: "Full-stack engineer, March 2025 to March 2026",
-    text: "I took a busy API from 1–2 minutes to under 1 second, and automated card add-ons and fee waivers, which cut agents’ manual work by about 80%. TypeScript, Spring Boot, PostgreSQL and Redis.",
+    text: "I took a busy API from 1–2 minutes to under 1 second, and automated card add-ons and fee waivers, which cut customer service agents’ manual work by about 80%. TypeScript, Spring Boot, PostgreSQL and Redis.",
     links: [{ text: "How the query got fast", href: "/crm-query" }],
   },
   {
@@ -96,7 +96,7 @@ export const noteGroups = [
       {
         href: "/real-price-peaks",
         title: "Do HDB towns beat their 1990s peaks?",
-        blurb: "Each town’s real price per square metre against its late-1990s peak.",
+        blurb: "After inflation, all 22 towns I checked do.",
       },
     ],
   },

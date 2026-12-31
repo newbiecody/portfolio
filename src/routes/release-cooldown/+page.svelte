@@ -15,7 +15,7 @@
   const managers = [
     { name: "pnpm", key: "minimumReleaseAge", since: "11 (default on)", unit: "minutes", def: "1440 (1 day)" },
     { name: "npm", key: "min-release-age", since: "11.10.0", unit: "days", def: "off" },
-    { name: "Yarn", key: "npmMinimalAgeGate", since: "4.10.0", unit: "duration string", def: "1w per docs (verify)" },
+    { name: "Yarn", key: "npmMinimalAgeGate", since: "4.10.0", unit: "duration string", def: "1 day" },
     { name: "Bun", key: "install.minimumReleaseAge", since: "1.3", unit: "seconds", def: "off" },
   ];
 </script>
