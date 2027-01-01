@@ -185,7 +185,7 @@
 <main bind:this={main} class="on-sky" class:after-dark={night}>
   <section>
     <div class="text" class:off={!near(CHAPTER.block)}>
-      <h1>I ship things, measure them, and delete what doesn’t work.</h1>
+      <h1>I build things, measure them, and keep what works.</h1>
       <p>Full-stack engineer in Singapore, currently at Vistra.</p>
       <p class="hint">{hint}</p>
       <p class="which">
