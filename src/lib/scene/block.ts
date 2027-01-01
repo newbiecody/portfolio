@@ -197,7 +197,7 @@ export function createBlock(stage: Stage, plant: Planter, assets: BlockAssets) {
     group,
     new THREE.PlaneGeometry(520, 520).rotateX(-Math.PI / 2),
     stage.material(ground, { uMap: maps.ground, uLot: state.lot }, { side: THREE.FrontSide }),
-    -1,
+    2, // its shader is the slowest, so last, where the block already hides much of it
   );
   addEstate(stage, group, {
     neighbours: geo.nb,
@@ -218,6 +218,7 @@ export function createBlock(stage: Stage, plant: Planter, assets: BlockAssets) {
 
   return {
     group,
+    maps: Object.values(maps).map((map) => map.value),
     flats,
     types,
     windows,
