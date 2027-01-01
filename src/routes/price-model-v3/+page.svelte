@@ -116,7 +116,7 @@
       <h2>What got cut</h2>
       <div class="prose">
         <p>
-          A change stayed only if it improves accuracy on
+          A change stayed only if it improved accuracy on
           held-out sales, across three splits. Several plausible ones didn't,
           and the fitting script records them so I don't re-test them later.
         </p>
