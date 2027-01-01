@@ -205,9 +205,9 @@
         <p>
           Everything runs in Docker on one small VM. It shares a Postgres
           instance with another project of mine, so I don't pay for a second
-          one. A push to the <code>prod</code> branch deploys through GitHub
-          Actions. Database migrations run in their own container before the
-          logger or the bot starts. I added that step after a release where the
+          one. One script deploys it: it rebuilds the bot, then checks that a fresh
+          reading came in. Database migrations run in their own container before
+          the logger or the bot starts. I added that step after a release where the
           logger created a column that the bot read. If the bot started first,
           it crashed.
         </p>
@@ -329,8 +329,8 @@
       <h2>Stack</h2>
       <div class="prose">
         <p>
-          TypeScript · Node · Postgres · grammY · Docker · GitHub Actions ·
-          LTA DataMall · data.gov.sg · OneMap
+          TypeScript · Node · Postgres · grammY · Docker · LTA DataMall ·
+          data.gov.sg · OneMap
         </p>
         <p>
           <a href={botUrl} target="_blank" rel="noopener noreferrer"
