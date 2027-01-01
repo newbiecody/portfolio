@@ -50,7 +50,7 @@
   <meta property="og:title" content={title} />
   <meta property="og:description" content={description} />
   <meta property="og:url" content="{siteUrl}/resume" />
-  <meta property="og:image" content="{siteUrl}/images/og.png" />
+  <meta property="og:image" content="{siteUrl}/images/preview.jpg" />
 </svelte:head>
 
 <div class="page">

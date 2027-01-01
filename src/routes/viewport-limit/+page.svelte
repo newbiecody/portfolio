@@ -21,7 +21,7 @@
   <meta property="og:title" content={title} />
   <meta property="og:description" content={description} />
   <meta property="og:url" content="{siteUrl}/viewport-limit" />
-  <meta property="og:image" content="{siteUrl}/images/og.png" />
+  <meta property="og:image" content="{siteUrl}/images/preview.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
 </svelte:head>
 

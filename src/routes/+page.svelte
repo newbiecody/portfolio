@@ -34,13 +34,13 @@
   <meta property="og:title" content={title} />
   <meta property="og:description" content={description} />
   <meta property="og:url" content="{siteUrl}/" />
-  <meta property="og:image" content="{siteUrl}/images/og.png" />
+  <meta property="og:image" content="{siteUrl}/images/preview.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content={title} />
   <meta name="twitter:description" content={description} />
-  <meta name="twitter:image" content="{siteUrl}/images/og.png" />
+  <meta name="twitter:image" content="{siteUrl}/images/preview.jpg" />
 </svelte:head>
 
 {#snippet entries(items: Entry[])}
