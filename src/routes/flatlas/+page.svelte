@@ -1,11 +1,10 @@
 <script lang="ts">
   import { base } from "$app/paths";
-  import SectionHeader from "$lib/components/SectionHeader.svelte";
 
   const siteUrl = "https://dansonkang.com";
   const title = "Flatlas — a case study";
   const description =
-    "How Flatlas maps every Singapore HDB resale transaction since 1990: PostGIS vector tiles, a Go API, a hedonic pricing model, and the engineering problems in between.";
+    "How Flatlas maps every Singapore HDB resale transaction since 1990: PostGIS vector tiles, a Go API, a pricing model, and the problems I had to solve along the way.";
 
   let embedLoaded = $state(false);
 
@@ -13,8 +12,8 @@
     { value: "~1M", label: "resale transactions" },
     { value: "~10k", label: "blocks geocoded" },
     { value: "98.6%", label: "geocode match rate" },
-    { value: "0.94", label: "hedonic model test R²" },
-    { value: "5.6%", label: "median abs. price error" },
+    { value: "0.94", label: "price model test R²" },
+    { value: "5.6%", label: "mean price error" },
     { value: "36 yrs", label: "of data, 1990–present" },
   ];
 </script>
@@ -32,15 +31,15 @@
 </svelte:head>
 
 <div class="page">
-  <article class="page-col">
+  <article>
     <header>
-      <a class="backlink" href="{base}/">← danson kang</a>
       <h1>Flatlas</h1>
       <p class="subtitle">
-        An interactive map of every Singapore HDB resale transaction since 1990
-        — <a href="https://flatlas.sg" target="_blank" rel="noopener noreferrer"
-          >live at flatlas.sg</a
-        >. This page is the engineering story.
+        An interactive map of every resale of a Singapore public housing (HDB)
+        flat since 1990, live at
+        <a href="https://flatlas.sg" target="_blank" rel="noopener noreferrer"
+          >flatlas.sg</a
+        >. This page covers how it is built.
       </p>
     </header>
 
@@ -54,23 +53,21 @@
     </div>
 
     <section>
-      <SectionHeader text="What it is" level={2} />
+      <h2>What it is</h2>
       <div class="prose">
         <p>
-          Singapore publishes every public-housing resale transaction as open
-          data, but as CSV files spanning five dataset eras with inconsistent
-          schemas. Flatlas turns that into something you can actually reason
-          with: a map where prices resolve through three zoom tiers — town
-          choropleth, per-block dots, and 3D buildings extruded from their real
-          footprints — with a time slider that replays 36 years of the market
-          in inflation-adjusted or nominal dollars, and a pricing model that
-          explains <em>why</em> a given block costs what it does.
+          Singapore publishes every public housing (HDB) resale as open data,
+          but as CSV files from five periods with different formats. Flatlas
+          turns them into a map with three zoom levels: towns shaded by price,
+          then a dot for each block, then 3D buildings drawn from their real
+          footprints. Prices can be shown with or without inflation, and a
+          pricing model explains <em>why</em> a block costs what it does.
         </p>
       </div>
     </section>
 
     <section>
-      <SectionHeader text="Try it" level={2} />
+      <h2>Try it</h2>
       <div class="embed">
         {#if embedLoaded}
           <iframe
@@ -96,12 +93,12 @@
     </section>
 
     <section>
-      <SectionHeader text="Architecture" level={2} />
+      <h2>Architecture</h2>
       <div class="prose">
         <p>
-          The core decision: two channels, one database. Vector tiles are for
-          <em>drawing</em>; a JSON API is for <em>interacting</em>. They never
-          mix.
+          The main decision was to have one database with two separate ways out
+          of it. Vector tiles are for <em>drawing</em> the map, and a JSON API
+          is for <em>interacting</em> with it.
         </p>
       </div>
       <figure
@@ -182,104 +179,102 @@
       </figure>
       <div class="prose">
         <p>
-          Tiles come straight out of PostGIS as Mapbox Vector Tiles via
-          <code>ST_AsMVT</code>, served by Martin. Anything you click — a
-          block's transaction history, the price explanation — hits a small Go
-          API that runs viewport-bounded, per-block-windowed queries. One
-          gotcha that shaped the API: a row cap ordered by date silently
-          dropped entire blocks at dense zoom levels, so each block's rows are
-          ranked first and the cap trims by rank
-          (<a href="{base}/viewport-limit">short note</a>).
+          Tiles come straight out of PostGIS through <code>ST_AsMVT</code>,
+          served by Martin. When you click a block, its sales history and price
+          explanation come from a small Go API. An earlier version of that API
+          fetched the sales of every block in view, with a row cap ordered by
+          date. In dense areas the cap silently dropped whole blocks. I wrote a
+          <a href="{base}/viewport-limit">short note</a> on that bug.
         </p>
         <p>
-          The whole stack — database, tile server, API, ETL — runs in Docker on
-          a single small VM. Nothing here needs more than that, and refusing
-          bigger infrastructure kept every decision honest.
+          The database, tile server, API and data pipeline all run in Docker on
+          a single small VM. Nothing here needs more than that.
         </p>
       </div>
     </section>
 
     <section>
-      <SectionHeader text="Problem 1 — geocoding without lying" level={2} />
+      <h2>Problem 1: addresses without coordinates</h2>
       <div class="prose">
         <p>
-          The data has addresses, not coordinates. The obvious move — geocode a
-          million rows — is also wrong twice over. First, only the ~10k unique
-          blocks need coordinates, so those are geocoded once and cached
-          permanently. Second, and more dangerous: Singapore's official
-          geocoder fuzzy-matches street names. Query "JALAN BATU" and you can
-          get "JALAN JAMBU BATU" — a confident hit that puts a Kallang block
-          eight kilometres away in Bukit Timah, with no error to catch.
+          The data has addresses but no coordinates. Looking up a million rows
+          would be wasteful, because they cover only about 10,000 blocks. So
+          each block is looked up once and the result is kept. The harder
+          problem is that Singapore's official address search also returns near
+          matches. Search for "JALAN BATU" and you can get "JALAN JAMBU BATU".
+          That puts a Kallang block eight kilometres away in Bukit Timah, with
+          no error to catch.
         </p>
         <p>
-          The fix is defensive: every hit is validated against the block number
-          and road name before it's accepted, unresolvable blocks are skipped
-          and logged rather than forced to a wrong coordinate, and a second
-          pass flags any block landing more than 5&nbsp;km from its town's
-          centroid and re-geocodes it, preferring the candidate nearest the
-          centroid. Match rate: 98.6% of blocks, with the misses accounted for
-          — mostly demolished blocks — instead of silently misplaced.
+          So every result is checked against the block number and road name
+          before it is accepted. Blocks that can't be found are skipped and
+          logged, not given a wrong position. A second pass finds any block more
+          than 5&nbsp;km from the centre of its town and looks it up again,
+          preferring the match nearest the centre. In the end 98.6% of blocks
+          were matched. Most of the rest have been demolished.
         </p>
       </div>
     </section>
 
     <section>
-      <SectionHeader text="Problem 2 — what should 'real prices' mean?" level={2} />
+      <h2>Problem 2: which inflation to use</h2>
       <div class="prose">
         <p>
-          A 1995 flat that sold for $180k did not cost "$180k" in any sense a
-          2026 buyer understands, so the map defaults to inflation-adjusted
-          prices. The subtle question is <em>which</em> index to deflate by.
-          The first version used HDB's own Resale Price Index — and produced
-          nonsense: deflating housing prices by a housing price index strips
-          out the market appreciation itself, so 1990s flats read as expensive
-          as today's. The index has risen roughly 8× since 1990; general
-          consumer prices, about 1.9×.
+          $180k in 1995 bought far more than $180k does in 2026, so the map
+          shows inflation-adjusted prices by default. The question is
+          <em>which</em> index to adjust by. The first version used HDB's own
+          Resale Price Index, and the results made no sense. Adjusting housing
+          prices by a housing price index removes the rise in housing prices, so
+          1990s flats looked as expensive as today's. That index has risen
+          roughly 8× since 1990, while consumer prices have risen about 1.9×.
         </p>
         <p>
-          The rebuild deflates by CPI (All Items) instead, which answers the
-          question people are actually asking — "what is that in today's
-          purchasing power?" — and produces the intuitive curve. Both nominal
-          and real prices are precomputed in the ETL and shipped together, so
-          the toggle flips instantly with no refetch. Because the choice is
-          baked into a million rows, getting the definition right mattered more
-          than any rendering decision in the project.
+          Flatlas now adjusts by the consumer price index (CPI, All Items). That
+          answers the question people are asking: "what is that in today's
+          money?" Both prices are worked out in advance and sent together, so
+          switching between them is instant. The choice affects a million rows,
+          so getting it right mattered more than any decision about how the map
+          looks.
         </p>
       </div>
     </section>
 
     <section>
-      <SectionHeader text="Problem 3 — explaining a price, honestly" level={2} />
+      <h2>Problem 3: explaining a price</h2>
       <div class="prose">
         <p>
-          The "why this price" panel is a hedonic regression: log-price on
-          flat attributes (area, storey, remaining lease), location features
-          (distance to MRT and CBD, plot ratio, nearby commercial/industrial
-          land use), and month fixed effects, with spline terms where the
-          relationship is genuinely non-linear. Current vintage: test R² 0.94,
-          median absolute error 5.6%, with 84% of held-out sales predicted
-          within 10%.
+          The "why this price" panel uses a hedonic regression, a model that
+          prices a flat as the sum of its features. Those are the flat itself
+          (area, storey, remaining lease), its location (distance to MRT and the
+          city centre, plot ratio, nearby commercial or industrial land) and the
+          month of sale. Where a straight line doesn't fit, such as remaining
+          lease, the model uses a curve. On sales it hasn't seen, it has an R²
+          of 0.94 and a mean error of 5.6%, and 84% of its predictions are
+          within 10% of the price.
         </p>
         <p>
-          Two disciplines kept it honest. Every candidate feature had to earn
-          its place in a controlled out-of-sample test — several plausible ones
-          (walking-route distance instead of straight-line, relative floor
-          height, town×year interactions) were rejected because they didn't
-          improve held-out accuracy, and the rejections are recorded so they
-          don't get re-litigated. And the serving path is audited against the
-          fitting path: one bug — an unqualified column in a correlated
-          PostGIS subquery, valid SQL that computed every block's MRT distance
-          as zero — skewed the explanation endpoint by the full MRT premium.
-          It was caught by measuring the endpoint's residual bias over random
-          blocks, a check that now runs whenever the model ships.
+          A feature only goes in if it improves accuracy on sales the model
+          hasn't seen. Several sensible ones didn't, including walking distance
+          instead of straight-line distance, floor height relative to the
+          building, and separate yearly trends per town. I record each rejection
+          so I don't test it again.
+        </p>
+        <p>
+          I also check that the live site calculates features the same way as
+          the code that fits the model. One bug made every block's MRT distance
+          zero. The SQL was valid, but a column name inside a subquery pointed
+          to the wrong table. Every explanation was off by the full value of
+          living next to a station. I found it by measuring the average error
+          over random blocks, and I now repeat that check whenever a new model
+          ships.
         </p>
       </div>
     </section>
 
     <section>
-      <SectionHeader text="Stack" level={2} />
+      <h2>Stack</h2>
       <div class="prose">
-        <p class="stack-line">
+        <p>
           PostGIS · Martin · Go · DuckDB ETL · Python · React · TypeScript ·
           MapLibre GL · Caddy · Docker
         </p>
@@ -294,76 +289,19 @@
 </div>
 
 <style>
-  header h1 {
-    font-family: var(--font-display);
-    font-size: 2.5rem;
-    font-weight: 700;
-    margin-top: 1.25rem;
-  }
-  .backlink {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    text-decoration: none;
-    color: inherit;
-    opacity: 0.55;
-    transition: opacity 0.2s ease;
-  }
-  .backlink:hover {
-    opacity: 1;
-  }
-  .subtitle {
-    margin-top: 0.75rem;
-    opacity: 0.7;
-    line-height: 1.6;
-  }
-  .stats {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1px;
-    background: var(--border);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    overflow: hidden;
-  }
-  .stat {
-    background: var(--bg);
-    padding: 1rem 0.75rem;
-    text-align: center;
-  }
-  .stat-value {
-    font-family: var(--font-display);
-    font-size: 1.5rem;
-    font-weight: 700;
-  }
-  .stat-label {
-    font-family: var(--font-mono);
-    font-size: 0.62rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    opacity: 0.55;
-    margin-top: 0.25rem;
-  }
   .embed {
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    overflow: hidden;
+    border: 1px solid var(--rule);
   }
   .embed iframe {
     display: block;
     width: 100%;
-    height: clamp(30rem, 78vh, 46rem);
+    height: clamp(420px, 78vh, 640px);
     border: 0;
   }
   .embed-poster {
     position: relative;
     display: block;
     width: 100%;
-    padding: 0;
-    border: 0;
-    background: none;
-    cursor: pointer;
   }
   .embed-poster video {
     display: block;
@@ -371,47 +309,14 @@
   }
   .embed-cta {
     position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-family: var(--font-mono);
-    font-size: 0.8rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #fff;
-    background: rgba(18, 18, 18, 0.35);
-    transition: background 0.2s ease;
+    left: 0;
+    bottom: 0;
+    padding: 12px 20px;
+    background: var(--panel);
+    text-decoration: underline 1px rgb(11 40 54 / 0.45);
+    text-underline-offset: 0.28em;
   }
   .embed-poster:hover .embed-cta {
-    background: rgba(18, 18, 18, 0.5);
-  }
-  .prose {
-    opacity: 0.75;
-    line-height: 1.7;
-    font-size: 0.925rem;
-  }
-  .prose p + p {
-    margin-top: 0.85rem;
-  }
-  .prose a {
-    color: var(--accent);
-    text-decoration: none;
-  }
-  .prose a:hover {
-    text-decoration: underline;
-  }
-  .prose code {
-    font-family: var(--font-mono);
-    font-size: 0.85em;
-  }
-  .stack-line {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-  section :global(.section-header) {
-    margin-bottom: 0.75rem;
+    text-decoration-color: currentColor;
   }
 </style>

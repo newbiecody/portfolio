@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { base } from "$app/paths";
   import { experiences } from "../../constants";
 
   const siteUrl = "https://dansonkang.com";
@@ -55,14 +54,7 @@
 </svelte:head>
 
 <div class="page">
-  <article class="page-col resume">
-    <div class="toolbar no-print">
-      <a class="backlink" href="{base}/">← danson kang</a>
-      <button type="button" class="print-btn" onclick={() => window.print()}>
-        Save as PDF
-      </button>
-    </div>
-
+  <article class="resume">
     <header>
       <h1>Danson Kang</h1>
       <p class="role">Full-Stack Engineer · Singapore</p>
@@ -77,6 +69,9 @@
         that things work in production, and I build with AI agents backed by
         test-driven development.
       </p>
+      <button type="button" class="print-btn" onclick={() => window.print()}>
+        Save as PDF
+      </button>
     </header>
 
     <section>
@@ -137,180 +132,137 @@
 </div>
 
 <style>
-  .resume {
-    line-height: 1.7;
-  }
-  .toolbar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 1rem;
-  }
-  .backlink {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    text-decoration: none;
-    color: inherit;
-    opacity: 0.55;
-  }
-  .backlink:hover {
-    opacity: 1;
-  }
-  .print-btn {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    padding: 0.4rem 0.9rem;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-  }
-  .print-btn:hover {
-    color: var(--accent);
-    border-color: var(--accent);
-  }
-  h1 {
-    font-family: var(--font-display);
-    font-size: 2.5rem;
-    font-weight: 700;
-    line-height: 1.1;
-  }
   .role {
-    margin-top: 0.25rem;
-    opacity: 0.7;
+    margin-top: 8px;
+    font-size: 1.12em;
   }
   .contacts {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.25rem 1.25rem;
-    margin-top: 1rem;
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-  }
-  .contacts a {
-    text-decoration: none;
+    gap: 4px 24px;
+    margin-top: 16px;
+    font-size: 0.88em;
   }
   .summary {
-    margin-top: 1.5rem;
-    opacity: 0.8;
+    max-width: 62ch;
+    margin-top: 20px;
   }
-  h2 {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--accent);
-    padding-bottom: 0.5rem;
-    margin-bottom: 1.5rem;
-    border-bottom: 1px solid var(--border);
+  .print-btn {
+    min-height: 44px;
+    margin-top: 12px;
+    font-size: 0.88em;
+    text-decoration: underline 1px rgb(11 40 54 / 0.45);
+    text-underline-offset: 0.28em;
   }
-  .entry + .entry {
-    margin-top: 2rem;
+  .print-btn:hover {
+    text-decoration-color: currentColor;
+  }
+  .resume section > .entry + .entry {
+    margin-top: 36px;
   }
   .entry-head {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-    gap: 0 1rem;
+    align-items: baseline;
+    gap: 0 16px;
   }
   .entry-title {
-    font-weight: 600;
-    text-decoration: none;
+    font-size: 1.18em;
+    font-weight: 500;
+    line-height: 1.3;
   }
   .entry-date,
   .entry-stack {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    opacity: 0.6;
+    color: var(--soft);
+    font-size: 0.88em;
   }
   .entry-stack,
   .entry-desc {
-    margin-top: 0.35rem;
+    margin-top: 0.35em;
   }
-  .entry-desc {
-    opacity: 0.8;
+  .entry-desc,
+  .bullets li {
+    max-width: 68ch;
   }
   .bullets {
-    list-style: disc;
-    padding-left: 1.1rem;
-    margin-top: 0.75rem;
     display: grid;
-    gap: 0.5rem;
-    opacity: 0.8;
+    gap: 0.5em;
+    margin-top: 0.7em;
+    padding-left: 1.1em;
+    list-style: disc;
   }
   .skills {
     display: grid;
-    grid-template-columns: 7rem 1fr;
-    gap: 0.6rem 1rem;
+    grid-template-columns: 8em 1fr;
+    gap: 0.6em 1em;
   }
   .skills dt {
     font-weight: 600;
   }
-  .skills dd {
-    opacity: 0.8;
-  }
   @media (max-width: 600px) {
     .skills {
       grid-template-columns: 1fr;
+      gap: 0;
     }
     .skills dd {
-      margin-bottom: 0.4rem;
+      margin-bottom: 0.6em;
     }
   }
 
-  /* Print is the PDF: always light, no site chrome, tight enough for two pages. */
+  /* Print is the PDF: white paper, no site chrome, tight enough for two pages. */
   @media print {
     @page {
       margin: 14mm 16mm;
     }
-    :global(body),
-    :global(body.dark-mode) {
-      --bg: #fff;
-      --fg: #121212;
-      --accent: #9a3412;
-      --border: rgba(0, 0, 0, 0.18);
+    :global(body) {
       background: #fff;
-      color: #121212;
-    }
-    :global(body::before),
-    :global(.theme-toggle),
-    .no-print {
-      display: none !important;
-    }
-    :global(html) {
       font-size: 10pt;
-    }
-    :global(.page),
-    .resume {
-      padding: 0;
-    }
-    .resume {
-      gap: 1.1rem;
       line-height: 1.5;
     }
-    h2 {
-      margin-bottom: 0.9rem;
+    .print-btn {
+      display: none;
     }
-    .entry + .entry {
-      margin-top: 1.1rem;
+    .summary,
+    .entry-desc,
+    .bullets li {
+      max-width: none;
     }
-    .bullets {
-      margin-top: 0.35rem;
-      gap: 0.25rem;
+    .resume,
+    .resume header {
+      padding: 0;
+      background: none;
+      clip-path: none;
     }
-    .skills {
-      gap: 0.3rem 1rem;
+    .resume h1 {
+      font-size: 24pt;
     }
-    h1 {
-      font-size: 2rem;
+    .resume section {
+      display: block;
+      margin: 14pt 0 0;
+      padding: 10pt 0 0;
+    }
+    .resume section > h2 {
+      margin-bottom: 8pt;
+      font-size: 14pt;
+      break-after: avoid;
+    }
+    .resume section > .entry + .entry {
+      margin-top: 12pt;
     }
     .entry {
       break-inside: avoid;
     }
-    h2 {
-      break-after: avoid;
+    .bullets {
+      gap: 0.25em;
+      margin-top: 0.35em;
+    }
+    .skills {
+      grid-template-columns: 8em 1fr;
+      gap: 0.3em 1em;
+    }
+    .skills dd {
+      margin: 0;
     }
   }
 </style>

@@ -1,6 +1,5 @@
 <script lang="ts">
   import { base } from "$app/paths";
-  import SectionHeader from "$lib/components/SectionHeader.svelte";
 
   const siteUrl = "https://dansonkang.com";
   const title = "The Flatlas tour I built, measured and removed — a short note";
@@ -27,9 +26,8 @@
 </svelte:head>
 
 <div class="page">
-  <article class="page-col">
+  <article>
     <header>
-      <a class="backlink" href="{base}/">← danson kang</a>
       <h1>The tour I built, measured and removed</h1>
       <p class="subtitle">
         A short note on a guided camera tour for <a href="{base}/flatlas">Flatlas</a>,
@@ -47,7 +45,7 @@
     </div>
 
     <section>
-      <SectionHeader text="Why a tour" level={2} />
+      <h2>Why a tour</h2>
       <div class="prose">
         <p>
           I showed a friend the map. His first words were "what does this do?",
@@ -64,7 +62,7 @@
     </section>
 
     <section>
-      <SectionHeader text="How the camera is scripted" level={2} />
+      <h2>How the camera is scripted</h2>
       <div class="prose">
         <p>
           The tour is a list of steps and one effect. Each step calls MapLibre's
@@ -84,7 +82,7 @@
           <li>Same view, coloured by gross rental yield.</li>
         </ol>
       </div>
-      <pre class="diagram">{`  useEffect(() => {
+      <pre>{`  useEffect(() => {
     switch (i) {
       case 1:
         onMode("real");
@@ -116,7 +114,7 @@
     </section>
 
     <section>
-      <SectionHeader text="Offered once, and measured" level={2} />
+      <h2>Offered once, and measured</h2>
       <div class="prose">
         <p>
           The first-visit offer was a small "New here?" toast, not a modal,
@@ -132,7 +130,7 @@
     </section>
 
     <section>
-      <SectionHeader text="What I got wrong first" level={2} />
+      <h2>What I got wrong first</h2>
       <div class="prose">
         <p>
           Two bugs hid each other. The tour card was positioned at the page's
@@ -153,7 +151,7 @@
     </section>
 
     <section>
-      <SectionHeader text="What the numbers said" level={2} />
+      <h2>What the numbers said</h2>
       <div class="prose">
         <p>
           The first read showed 6 starts, with 6, 3, 2, 2 and 1 visitors
@@ -174,7 +172,7 @@
     </section>
 
     <section>
-      <SectionHeader text="What I took from it" level={2} />
+      <h2>What I took from it</h2>
       <div class="prose">
         <p>
           The tour worked, but almost nobody chose to start it. The per-step quit log I built to improve it never got enough traffic to
@@ -192,98 +190,3 @@
     </section>
   </article>
 </div>
-
-<style>
-  header h1 {
-    font-family: var(--font-display);
-    font-size: 2.5rem;
-    font-weight: 700;
-    margin-top: 1.25rem;
-  }
-  .backlink {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    text-decoration: none;
-    color: inherit;
-    opacity: 0.55;
-    transition: opacity 0.2s ease;
-  }
-  .backlink:hover {
-    opacity: 1;
-  }
-  .subtitle {
-    margin-top: 0.75rem;
-    opacity: 0.7;
-    line-height: 1.6;
-  }
-  .subtitle a {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-  .stats {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1px;
-    background: var(--border);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    overflow: hidden;
-  }
-  @media (max-width: 600px) {
-    .stats {
-      grid-template-columns: 1fr;
-    }
-  }
-  .stat {
-    background: var(--bg);
-    padding: 1rem 0.75rem;
-    text-align: center;
-  }
-  .stat-value {
-    font-family: var(--font-display);
-    font-size: 1.5rem;
-    font-weight: 700;
-  }
-  .stat-label {
-    font-family: var(--font-mono);
-    font-size: 0.62rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    opacity: 0.55;
-    margin-top: 0.25rem;
-  }
-  .prose {
-    display: grid;
-    gap: 0.75rem;
-    opacity: 0.75;
-    line-height: 1.7;
-    font-size: 0.925rem;
-  }
-  .prose code {
-    font-family: var(--font-mono);
-    font-size: 0.85em;
-  }
-  .prose ol {
-    display: grid;
-    gap: 0.35rem;
-    padding-left: 1.25rem;
-  }
-  .diagram {
-    width: fit-content;
-    max-width: 100%;
-    font-family: var(--font-mono);
-    font-size: 0.68rem;
-    line-height: 1.35;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 1rem;
-    margin: 1rem auto;
-    overflow-x: auto;
-    opacity: 0.85;
-  }
-  section :global(.section-header) {
-    margin-bottom: 0.75rem;
-  }
-</style>

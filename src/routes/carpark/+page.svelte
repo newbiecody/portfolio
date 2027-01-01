@@ -1,20 +1,18 @@
 <script lang="ts">
-  import { base } from "$app/paths";
-  import SectionHeader from "$lib/components/SectionHeader.svelte";
 
   const siteUrl = "https://dansonkang.com";
   const botUrl = "https://t.me/sgcarparkpredict_bot";
   const title = "Predicting parking — a case study";
   const description =
-    "A Singapore parking predictor that answers whether you'll get a lot when you arrive, and refuses to answer for carparks it can't predict accurately: profile models, walk-forward calibration, and a Telegram bot.";
+    "A Singapore parking predictor that tells you whether you'll get a lot when you arrive, and doesn't answer for carparks it can't predict well: how the model, the testing and the Telegram bot work.";
 
   const stats = [
     { value: "5 min", label: "sampling interval" },
     { value: "3", label: "live feeds ingested" },
     { value: "15–60 min", label: "prediction horizon" },
-    { value: "≥85%", label: "accuracy bar to serve" },
-    { value: "<5%", label: "wrong-yes ceiling" },
-    { value: "6 wks", label: "profile window" },
+    { value: "≥85%", label: "accuracy needed to answer" },
+    { value: "<5%", label: "limit on wrong yeses" },
+    { value: "6 wks", label: "of history per profile" },
   ];
 </script>
 
@@ -31,16 +29,15 @@
 </svelte:head>
 
 <div class="page">
-  <article class="page-col">
+  <article>
     <header>
-      <a class="backlink" href="{base}/">← danson kang</a>
       <h1>Predicting parking</h1>
       <p class="subtitle">
         Every parking app in Singapore shows how many lots are free
-        <em>now</em>. After a thirty-minute drive that number is fiction. This
-        one predicts whether a lot will be there when you
-        <em>arrive</em> — and stays quiet about the carparks it can't predict
-        well enough to be worth trusting. Live on Telegram as
+        <em>now</em>. After a thirty-minute drive, that number is out of date.
+        This bot predicts whether there will be a lot when you
+        <em>arrive</em>, and doesn't answer for carparks it can't predict well
+        enough. It is live on Telegram as
         <a href={botUrl} target="_blank" rel="noopener noreferrer"
           >@sgcarparkpredict_bot</a
         >.
@@ -57,7 +54,7 @@
     </div>
 
     <section>
-      <SectionHeader text="Try it" level={2} />
+      <h2>Try it</h2>
       <div class="prose">
         <p>
           The bot is live. Send it a place name or drop a location pin, and it
@@ -65,37 +62,35 @@
           have a lot when you get there.
         </p>
       </div>
-      <a class="bot-cta" href={botUrl} target="_blank" rel="noopener noreferrer"
+      <a href={botUrl} target="_blank" rel="noopener noreferrer"
         >Open @sgcarparkpredict_bot in Telegram →</a
       >
     </section>
 
     <section>
-      <SectionHeader text="Why the live number lies" level={2} />
+      <h2>Why the live number isn't enough</h2>
       <div class="prose">
         <p>
           Singapore publishes carpark availability as open data, and several
-          apps render it faithfully: here are the lots free right now. The
-          trouble is that nobody parks right now. You look before leaving, drive
-          for twenty to forty minutes, and arrive into a completely different
-          distribution — one that the app never showed you, because by then it
-          is showing a fresh number to somebody else.
+          apps show it: here are the lots free right now. But nobody parks right
+          now. You look before leaving, drive for twenty to forty minutes, and
+          by the time you arrive the number has changed.
         </p>
         <p>
-          So the product question isn't "how many lots are there?" but "will
-          there be one when I arrive?", which is a forecasting problem with a
-          badly asymmetric cost function. That asymmetry ended up shaping almost
-          every decision in the system.
+          So the useful question isn't "how many lots are there?" but "will
+          there be one when I arrive?". That is a forecasting problem, and one
+          kind of mistake costs the user far more than the other. That
+          difference shaped almost every decision below.
         </p>
       </div>
     </section>
 
     <section>
-      <SectionHeader text="Architecture" level={2} />
+      <h2>Architecture</h2>
       <div class="prose">
         <p>
-          Three processes, one database. The logger never stops, the calibrator
-          runs on a schedule, and the bot only ever reads.
+          There are three processes and one database. The logger runs all the
+          time, the calibrator runs on a schedule, and the bot only reads.
         </p>
       </div>
       <figure
@@ -208,148 +203,134 @@
       </figure>
       <div class="prose">
         <p>
-          The whole thing runs in Docker on one small VM, sharing a Postgres
-          instance with another project of mine rather than paying for a second
-          one. Deploys go out through GitHub Actions on a push to a
-          <code>prod</code> branch, with migrations run as a one-shot container
-          before either service starts — a lesson from a release that added a
-          column the bot read and the logger created, where whichever container
-          won the race decided whether the bot crashed.
+          Everything runs in Docker on one small VM. It shares a Postgres
+          instance with another project of mine, so I don't pay for a second
+          one. One script deploys it: it rebuilds the bot, then checks that a fresh
+          reading came in. Database migrations run in their own container before
+          the logger or the bot starts. I added that step after a release where the
+          logger created a column that the bot read. If the bot started first,
+          it crashed.
         </p>
       </div>
     </section>
 
     <section>
-      <SectionHeader
-        text="Problem 1 — wrong yes, wrong no"
-        level={2}
-      />
+      <h2>Problem 1: a wrong yes is worse than a wrong no</h2>
       <div class="prose">
         <p>
-          A wrong "no" costs the user one tap: they scroll to the next carpark.
-          A wrong "yes" sends them across the island to a full carpark, and that
-          is the error that makes someone delete the thing. The two mistakes are
-          not worth the same, so the model does not treat them the same.
+          A wrong "no" costs the user one tap, because they scroll to the next
+          carpark. A wrong "yes" sends them across the island to a full one, and
+          that is the mistake that makes someone delete the bot. So the model
+          treats a wrong "yes" as much worse.
         </p>
         <p>
-          The prediction is a time-of-week profile blended with today's
-          deviation from that profile, decaying as the horizon lengthens —
-          today's information is worth a lot at fifteen minutes and very little
-          at an hour. The expected number of lots is computed from the profile's
-          median, but the <em>banding</em> — the green/amber/red call the user
-          actually reads — runs off the lower quartile instead. The headline
-          number is the honest estimate; the traffic light is deliberately
-          pessimistic.
+          The prediction starts from a profile: what this carpark usually looks
+          like at this time of the week. It then adjusts for how different today
+          is. That adjustment fades with time, because today's reading says a
+          lot about fifteen minutes from now and very little about an hour from
+          now. The number of lots shown comes from the profile's median. The
+          green, amber or red <em>band</em>, which is what the user acts on,
+          comes from the lower quartile, so it is pessimistic on purpose.
         </p>
         <p>
-          That wasn't enough on its own. The static threshold for calling
-          something "likely" was a flat rule — twenty lots, or eight percent of
-          capacity. On one 51-lot carpark in the backtest the model's own mean
-          absolute error was about thirteen lots, which sits under that
-          threshold: it produced a confident yes that was wrong four times in
-          five. Now every carpark carries a threshold calibrated on held-out
-          data, defined as the smallest value that would have produced no
-          dangerous yes-calls on the validation week.
+          That wasn't enough on its own. The first rule was the same everywhere:
+          say "likely" if the prediction is at least twenty lots or eight
+          percent of capacity, whichever is larger. One 51-lot carpark in the
+          backtest showed the problem. The rule needed only twenty predicted
+          lots, but the predictions were off by about thirteen on average, so a
+          "yes" there was wrong four times in five. Now every carpark has its
+          own threshold, set on data the model wasn't trained on. It is the
+          smallest value that would have given no dangerous "yes" in the
+          validation week.
         </p>
       </div>
     </section>
 
     <section>
-      <SectionHeader
-        text="Problem 2 — when not to answer"
-        level={2}
-      />
+      <h2>Problem 2: when not to answer</h2>
       <div class="prose">
         <p>
-          Carparks behave differently enough that one model is the wrong shape.
-          A stable office carpark repeats its weekly pattern almost exactly, and
-          the profile alone wins. Others swing week to week, and there simple
-          persistence — "what it is right now is what it'll be" — beats any
-          profile at short horizons. So three candidates compete per carpark per
-          fold, chosen by error on a validation week that sits inside the
-          training window and is never test data.
+          Carparks behave too differently for one model. A steady office carpark
+          repeats its weekly pattern almost exactly, so the profile alone works
+          best. Others change from week to week, and for those the best
+          short-term guess is simply that nothing will change from now. So three
+          candidate models compete for each carpark, and the one with the lowest
+          error in a validation week wins. That week is part of the training
+          period and is never used as test data.
         </p>
         <p>
-          The more useful decision was admitting that some carparks lose anyway.
-          Each one is backtested walk-forward and has to clear a bar — at least
-          85% band accuracy with fewer than 5% dangerous calls, across the
-          fifteen- to sixty-minute horizons — before it is allowed to answer.
-          One that fails is switched off at serving time and returns "not enough
-          signal" instead of a guess, and the card says so rather than hiding
-          it.
+          Some carparks can't be predicted well by any of the three, and
+          accepting that was the more useful decision. Each carpark is tested
+          walk-forward, which means training on past weeks and predicting the
+          next one, over and over. To be allowed to answer, it needs at least
+          85% of its bands right and fewer than 5% dangerous "yes" answers, from
+          fifteen to sixty minutes ahead. A carpark that fails is switched off,
+          and its card says "not enough signal" instead of guessing.
         </p>
         <p>
-          It costs coverage, which felt wrong to build and right to ship. A
-          product that is quiet where it is weak can be trusted where it speaks;
-          one that always answers teaches people to check it against reality,
-          and then they stop checking.
+          This means the bot covers fewer carparks, and I was reluctant to give
+          that up. But if it always answered, people would run into its bad
+          guesses and stop trusting the good ones.
         </p>
       </div>
     </section>
 
     <section>
-      <SectionHeader
-        text="Problem 3 — the flow, not the model"
-        level={2}
-      />
+      <h2>Problem 3: the bot asked too much first</h2>
       <div class="prose">
         <p>
           The first version of the bot asked for a destination, then asked when
-          you would arrive, then answered. Reasonable, and wrong: it put a
-          question between the user and any value, and that question was where
-          conversations went quiet.
+          you would arrive, then answered. That put a question between the user
+          and the answer, and it was where
+          conversations stopped.
         </p>
         <p>
-          Now a resolved destination answers immediately for "leaving now", and
-          the arrival times are a row of buttons on the card itself — re-timing
-          is a correction to an answer you already have, not a toll you pay
-          before seeing one. Stale and foreign button taps got the same
-          treatment: they used to dismiss silently, which reads as a dead bot,
-          and now say what happened.
+          Now the bot answers for "leaving now" as soon as it knows the
+          destination, and the arrival times are a row of buttons on the card.
+          You change the time after seeing an answer, not before. I also fixed
+          taps on old buttons, or on buttons from someone else's card. They used
+          to do nothing, so the bot looked broken. Now it says what happened.
         </p>
         <p>
-          The temptation was to chase the drop-off with a reminder ping. I
-          didn't, because silence after a card is usually success — the user
-          tapped Navigate and drove off — and a prediction that decays in
-          minutes makes for a useless nudge ten minutes later. Instead each
-          query records how far it got, including destinations that never
-          geocoded, which turned the guesswork into a number: the searches that
-          fail are now visible before a user has to complain about them.
+          I thought about sending a reminder to people who stopped halfway. I
+          didn't, because silence after a card usually means it worked: the user
+          tapped Navigate and drove off. A prediction is also out of date within
+          minutes, so a nudge ten minutes later is no use. Instead, each query
+          records how far it got, including destinations the bot couldn't find.
+          Now I can see which searches fail before a user has to complain.
         </p>
       </div>
     </section>
 
     <section>
-      <SectionHeader text="What it doesn't do yet" level={2} />
+      <h2>What it doesn't do yet</h2>
       <div class="prose">
         <p>
-          Capacity is the honest limitation. The open feeds publish total lots
-          for public housing carparks but not for most private ones, and without
-          capacity there is no denominator, so malls and much of the CBD
-          currently fall into the "not enough signal" bucket by construction
-          rather than by judgement. The fix — inferring capacity from the
-          observed ceiling of months of readings — is the next thing on the
-          list, and until it ships the product's honest pitch is heartland, not
-          malls.
+          The main limit is capacity. The open feeds give total lots for public
+          housing carparks but not for most private ones. Without a total, the
+          bot can't tell how full a carpark is, so malls and much of the city
+          centre get "not enough signal" whatever their pattern is like. The
+          next thing I plan to build is an estimate of capacity from the highest
+          counts seen over months of readings. Until then, the bot is useful in
+          the housing estates and much less so at malls.
         </p>
         <p>
-          Rainfall is ingested and not yet used: the hypothesis that rain fills
-          carparks faster is plausible, cheap to test, and will only ship if it
-          improves held-out accuracy rather than because it sounds good. The
-          thumbs-up/thumbs-down asked after each predicted arrival is quietly
-          the most valuable part of the system — it is the only labelled outcome
-          data anyone has for this problem, and no amount of open data
-          substitutes for it.
+          Rainfall is recorded but not used yet. Rain may well fill carparks
+          faster, and that is cheap to test, but it will only go in if it
+          improves accuracy on data the model hasn't seen. After each predicted
+          arrival, the bot also asks for a thumbs-up or thumbs-down. That may be
+          the most valuable part of the system, because the open data doesn't
+          say whether someone found a lot.
         </p>
       </div>
     </section>
 
     <section>
-      <SectionHeader text="Stack" level={2} />
+      <h2>Stack</h2>
       <div class="prose">
-        <p class="stack-line">
-          TypeScript · Node · Postgres · grammY · Docker · GitHub Actions ·
-          LTA DataMall · data.gov.sg · OneMap
+        <p>
+          TypeScript · Node · Postgres · grammY · Docker · LTA DataMall ·
+          data.gov.sg · OneMap
         </p>
         <p>
           <a href={botUrl} target="_blank" rel="noopener noreferrer"
@@ -360,103 +341,3 @@
     </section>
   </article>
 </div>
-
-<style>
-  header h1 {
-    font-family: var(--font-display);
-    font-size: 2.5rem;
-    font-weight: 700;
-    margin-top: 1.25rem;
-  }
-  .backlink {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    text-decoration: none;
-    color: inherit;
-    opacity: 0.55;
-    transition: opacity 0.2s ease;
-  }
-  .backlink:hover {
-    opacity: 1;
-  }
-  .subtitle {
-    margin-top: 0.75rem;
-    opacity: 0.7;
-    line-height: 1.6;
-  }
-  .subtitle a,
-  .prose a {
-    color: var(--accent);
-    text-decoration: none;
-  }
-  .subtitle a:hover,
-  .prose a:hover {
-    text-decoration: underline;
-  }
-  .bot-cta {
-    display: inline-block;
-    margin-top: 1rem;
-    padding: 0.75rem 1.25rem;
-    border: 1px solid var(--accent);
-    border-radius: 999px;
-    font-family: var(--font-mono);
-    font-size: 0.8rem;
-    letter-spacing: 0.04em;
-    color: var(--accent);
-    text-decoration: none;
-    transition: background-color 0.2s ease;
-  }
-  .bot-cta:hover {
-    background: var(--accent-soft);
-  }
-  .stats {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1px;
-    background: var(--border);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    overflow: hidden;
-  }
-  .stat {
-    background: var(--bg);
-    padding: 1rem 0.75rem;
-    text-align: center;
-  }
-  .stat-value {
-    font-family: var(--font-display);
-    font-size: 1.5rem;
-    font-weight: 700;
-  }
-  .stat-label {
-    font-family: var(--font-mono);
-    font-size: 0.62rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    opacity: 0.55;
-    margin-top: 0.25rem;
-  }
-  .prose {
-    opacity: 0.75;
-    line-height: 1.7;
-    font-size: 0.925rem;
-  }
-  .prose p + p {
-    margin-top: 0.85rem;
-  }
-  .prose code {
-    font-family: var(--font-mono);
-    font-size: 0.85em;
-  }
-  .stack-line {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-  section :global(.section-header) {
-    margin-bottom: 0.75rem;
-  }
-</style>

@@ -1,6 +1,5 @@
 <script lang="ts">
   import { base } from "$app/paths";
-  import SectionHeader from "$lib/components/SectionHeader.svelte";
 
   const siteUrl = "https://dansonkang.com";
   const title = "Price model v3: every change had to prove itself — a short note";
@@ -27,9 +26,8 @@
 </svelte:head>
 
 <div class="page">
-  <article class="page-col">
+  <article>
     <header>
-      <a class="backlink" href="{base}/">← danson kang</a>
       <h1>Price model v3: every change had to prove itself</h1>
       <p class="subtitle">
         A short note on the hedonic model behind <a href="{base}/flatlas">Flatlas</a>'s
@@ -47,7 +45,7 @@
     </div>
 
     <section>
-      <SectionHeader text="What the model is for" level={2} />
+      <h2>What the model is for</h2>
       <div class="prose">
         <p>
           A hedonic regression prices a flat as the sum of its attributes:
@@ -63,14 +61,14 @@
           terms I already had.
         </p>
       </div>
-      <pre class="diagram">{`  log(real_price) ~ ln(area)
+      <pre>{`  log(real_price) ~ ln(area)
                   + bs(storey, df=4) + bs(lease_yr, df=4) + bs(dist_mrt, df=4)
                   + dist_cbd + gpr + near_commercial + near_industrial
                   + flat_type + flat_model + sale_month + town`}</pre>
     </section>
 
     <section>
-      <SectionHeader text="Month effects instead of a trend" level={2} />
+      <h2>Month effects instead of a trend</h2>
       <div class="prose">
         <p>
           v2 had one dummy per sale year. In a market that moves quickly, a
@@ -91,7 +89,7 @@
     </section>
 
     <section>
-      <SectionHeader text="Splines where the shape isn't a line" level={2} />
+      <h2>Splines where the shape isn't a line</h2>
       <div class="prose">
         <p>
           A coefficient says each extra year of lease adds the same amount.
@@ -115,10 +113,10 @@
     </section>
 
     <section>
-      <SectionHeader text="What got cut" level={2} />
+      <h2>What got cut</h2>
       <div class="prose">
         <p>
-          A change stayed only if it improves accuracy on
+          A change stayed only if it improved accuracy on
           held-out sales, across three splits. Several plausible ones didn't,
           and the fitting script records them so I don't re-test them later.
         </p>
@@ -141,7 +139,7 @@
     </section>
 
     <section>
-      <SectionHeader text="Random split vs forward backtest" level={2} />
+      <h2>Random split vs forward backtest</h2>
       <div class="prose">
         <p>
           The v3 figures come from an 80/20 random split. That is a fair test
@@ -163,7 +161,7 @@
     </section>
 
     <section>
-      <SectionHeader text="The accuracy sits next to the estimate" level={2} />
+      <h2>The accuracy sits next to the estimate</h2>
       <div class="prose">
         <p>
           The fit stores its R² and average error in the model record, and the
@@ -183,7 +181,7 @@
     </section>
 
     <section>
-      <SectionHeader text="Which vintage these numbers are" level={2} />
+      <h2>Which vintage these numbers are</h2>
       <div class="prose">
         <p>
           Every figure above refers to v3 as committed in July 2026. The model
@@ -203,7 +201,7 @@
     </section>
 
     <section>
-      <SectionHeader text="What I do now" level={2} />
+      <h2>What I do now</h2>
       <div class="prose">
         <p>
           Most of v3's gain came from replacing terms, not adding them: month effects for year effects, splines for straight lines. I now judge each change on held-out sales, and I test it on sales after the training data ends, because that is how someone pricing a flat today uses it.
@@ -212,90 +210,3 @@
     </section>
   </article>
 </div>
-
-<style>
-  header h1 {
-    font-family: var(--font-display);
-    font-size: 2.5rem;
-    font-weight: 700;
-    margin-top: 1.25rem;
-  }
-  .backlink {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    text-decoration: none;
-    color: inherit;
-    opacity: 0.55;
-    transition: opacity 0.2s ease;
-  }
-  .backlink:hover {
-    opacity: 1;
-  }
-  .subtitle {
-    margin-top: 0.75rem;
-    opacity: 0.7;
-    line-height: 1.6;
-  }
-  .subtitle a,
-  .prose a {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-  .stats {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1px;
-    background: var(--border);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    overflow: hidden;
-  }
-  @media (max-width: 600px) {
-    .stats {
-      grid-template-columns: 1fr;
-    }
-  }
-  .stat {
-    background: var(--bg);
-    padding: 1rem 0.75rem;
-    text-align: center;
-  }
-  .stat-value {
-    font-family: var(--font-display);
-    font-size: 1.5rem;
-    font-weight: 700;
-  }
-  .stat-label {
-    font-family: var(--font-mono);
-    font-size: 0.62rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    opacity: 0.55;
-    margin-top: 0.25rem;
-  }
-  .prose {
-    display: grid;
-    gap: 0.75rem;
-    opacity: 0.75;
-    line-height: 1.7;
-    font-size: 0.925rem;
-  }
-  .diagram {
-    width: fit-content;
-    max-width: 100%;
-    font-family: var(--font-mono);
-    font-size: 0.68rem;
-    line-height: 1.35;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 1rem;
-    margin: 1rem auto;
-    overflow-x: auto;
-    opacity: 0.85;
-  }
-  section :global(.section-header) {
-    margin-bottom: 0.75rem;
-  }
-</style>

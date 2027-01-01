@@ -1,6 +1,4 @@
 <script lang="ts">
-  import { base } from "$app/paths";
-  import SectionHeader from "$lib/components/SectionHeader.svelte";
 
   const siteUrl = "https://dansonkang.com";
   const title = "Two minutes to under a second — a short note";
@@ -26,9 +24,8 @@
 </svelte:head>
 
 <div class="page">
-  <article class="page-col">
+  <article>
     <header>
-      <a class="backlink" href="{base}/">← danson kang</a>
       <h1>Two minutes to under a second</h1>
       <p class="subtitle">
         A short note on one slow query in a CRM at DCS Card Center, and the
@@ -46,7 +43,7 @@
     </div>
 
     <section>
-      <SectionHeader text="The problem" level={2} />
+      <h2>The problem</h2>
       <div class="prose">
         <p>
           Several processes in our CRM depended on one API call that fetched
@@ -59,7 +56,7 @@
     </section>
 
     <section>
-      <SectionHeader text="The fix: narrow first, join second" level={2} />
+      <h2>The fix: narrow first, join second</h2>
       <div class="prose">
         <p>
           I rewrote the query so a CTE first selects only the rows the process
@@ -67,7 +64,7 @@
           of the whole table.
         </p>
       </div>
-      <pre class="diagram">{`  before
+      <pre>{`  before
   table A  (all rows) ─┐
                        ├─ JOIN ─▶ large result ─▶ narrow ─▶ few rows
   table B  (all rows) ─┘
@@ -86,7 +83,7 @@
     </section>
 
     <section>
-      <SectionHeader text="The lesson" level={2} />
+      <h2>The lesson</h2>
       <div class="prose">
         <p>
           The win wasn't the <code>WITH</code> keyword itself. It was changing
@@ -100,82 +97,3 @@
     </section>
   </article>
 </div>
-
-<style>
-  header h1 {
-    font-family: var(--font-display);
-    font-size: 2.5rem;
-    font-weight: 700;
-    margin-top: 1.25rem;
-  }
-  .backlink {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    text-decoration: none;
-    color: inherit;
-    opacity: 0.55;
-    transition: opacity 0.2s ease;
-  }
-  .backlink:hover {
-    opacity: 1;
-  }
-  .subtitle {
-    margin-top: 0.75rem;
-    opacity: 0.7;
-    line-height: 1.6;
-  }
-  .stats {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 1px;
-    background: var(--border);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    overflow: hidden;
-  }
-  .stat {
-    background: var(--bg);
-    padding: 1rem 0.75rem;
-    text-align: center;
-  }
-  .stat-value {
-    font-family: var(--font-display);
-    font-size: 1.5rem;
-    font-weight: 700;
-  }
-  .stat-label {
-    font-family: var(--font-mono);
-    font-size: 0.62rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    opacity: 0.55;
-    margin-top: 0.25rem;
-  }
-  .prose {
-    opacity: 0.75;
-    line-height: 1.7;
-    font-size: 0.925rem;
-  }
-  .prose code {
-    font-family: var(--font-mono);
-    font-size: 0.85em;
-  }
-  .diagram {
-    width: fit-content;
-    max-width: 100%;
-    font-family: var(--font-mono);
-    font-size: 0.68rem;
-    line-height: 1.35;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 1rem;
-    margin: 1rem auto;
-    overflow-x: auto;
-    opacity: 0.85;
-  }
-  section :global(.section-header) {
-    margin-bottom: 0.75rem;
-  }
-</style>
